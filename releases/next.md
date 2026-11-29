@@ -1,0 +1,1 @@
+- In Tug o' War, the sun no longer has thin orange lines across it while the camera pulls back at the start. The sun is drawn in rows, and in the frames drawn between the game's own, a row that changed height was moved with its neighbour, leaving a gap the sky showed through.
