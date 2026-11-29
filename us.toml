@@ -606,3 +606,21 @@ text = "{ void mp_hud_list_picture_start(uint8_t*, gpr); mp_hud_list_picture_sta
 func = "func_800FB750_DesertDash"
 before_vram = 0x800FBFB8
 text = "{ void mp_hud_list_picture_end(uint8_t*, gpr, uint32_t); mp_hud_list_picture_end(rdram, ctx->r19 + 8, 0x1000); }"
+
+# Tipsy Tourney's cover squares, 5 x 5 on each player's board, which the shell clears as it rolls over them. Each square
+# has a timer (an s16 at 0x800FB7B8, 25 a board, row by row): 0 while it is whole, then odd and counting up by 2 a frame
+# once the shell is on it (func_800F9718_TipsyTourney), and -1 from when it passes 54. func_800F9C48_TipsyTourney turns a
+# counting square's corners about its middle and pulls them in by 1 - t/54, so the last frame it shrinks at (t = 53) still
+# leaves it 1/54 of its size. A square at -1 then only has its corners' texture moved on by 0x600 in s, each frame in the
+# vertex buffer drawn that frame: its corners stay where they were left, a tiny turned square in each of the game's three
+# buffers (D_800F37DA of them, drawn in turn: from t = 49, 51 and 53), of another part of the texture. On a console that
+# was under a pixel; at a high resolution it is a speck a few pixels wide, gold over the picture, that changes size and
+# angle every frame. Here every corner of a cleared square goes to the square's middle, in every buffer at once, as the
+# game moves its texture (the square's part has its middle's x and z as floats at 0xC and 0x14, in s1; the board's model
+# is in s6, its first vertices at 0x4 and the buffers' from 0x8; the corner's original is in s0), so it draws nothing.
+# Every buffer, not only the one drawn that frame: when the game ends it reveals every square left and stops moving the
+# boards one frame after they are all cleared, which would leave the other two buffers' specks on show.
+[[patches.hook]]
+func = "func_800F9C48_TipsyTourney"
+before_vram = 0x800F9DD4
+text = "{ union { uint32_t u; float f; } x, z; x.u = (uint32_t)MEM_W(0xC, ctx->r17); z.u = (uint32_t)MEM_W(0x14, ctx->r17); gpr off = ctx->r16 - (gpr)(int32_t)MEM_W(0x4, ctx->r22); int n = MEM_BU(0, (gpr)(int32_t)0x800F37DA); for (int k = 0; k < n; k++) { gpr v = (gpr)(int32_t)MEM_W(0x8 + k * 4, ctx->r22) + off; MEM_H(0x0, v) = (int16_t)x.f; MEM_H(0x4, v) = (int16_t)z.f; } }"
