@@ -145,6 +145,19 @@ func = "func_800FA96C_BobsledRun"
 before_vram = 0x800FAD4C
 text = "{ void mp_hud_bar(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar(rdram, (gpr)(int32_t)0x800FFAD4, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800ED60C), (gpr)(int32_t)0x800EE330, 0xC, 0x58, 0x80); }"
 
+# Tug o' War's sun, a list of one texture rectangle per texel row that func_800FAE90_TugOWar builds at a0 and ends
+# with v1 at its end command (after it, before it restores ra), unpaired from the last frame's while its rows change
+# size (src/game/tug_o_war_sun.cpp says why).
+[[patches.hook]]
+func = "func_800FAE90_TugOWar"
+before_vram = 0x800FAE90
+text = "{ void mp_tug_sun_start(uint8_t*, gpr); mp_tug_sun_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_800FAE90_TugOWar"
+before_vram = 0x800FB6D8
+text = "{ void mp_tug_sun_end(uint8_t*, gpr); mp_tug_sun_end(rdram, ctx->r3); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_800728F4(gfx, alpha), out through 0x800729C0), and a shape wipe (func_8007420C(gfx, size, alpha)): its size, a
 # float in a1, made larger as it starts for a picture wider than 4:3, and, with gfx in t0, its draws (from 0x80074250,
