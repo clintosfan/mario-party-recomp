@@ -252,6 +252,12 @@ void widescreen_piranhas_ground_placed(omObjData* ground) {
 
 static s16 piranhas_copies[PIRANHAS_TREES][2];
 
+// The jungle's 2D backdrop (below, widescreen_piranhas_backdrop), reset with the copies as the minigame starts.
+static s32 piranhas_backdrop_known;
+static s32 piranhas_backdrop_swapped;
+static f32 piranhas_backdrop_last;
+void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 cut, s32 fresh);
+
 void widescreen_piranhas_trees_copied(omObjData* object) {
     s32 i;
     s32 side;
@@ -264,6 +270,9 @@ void widescreen_piranhas_trees_copied(omObjData* object) {
     for (side = 0; side < 2; side++) {
         piranhas_ground_copies[side] = func_80023FC8(object->model[0]);
     }
+    piranhas_backdrop_known = FALSE;
+    piranhas_backdrop_swapped = FALSE;
+    recomp_hud_sprite_nudge(0, 0, 0, 0);
 }
 
 void widescreen_piranhas_trees(omObjData* object) {
@@ -291,6 +300,54 @@ void widescreen_piranhas_trees(omObjData* object) {
             copy->unk_44 = tree->unk_44;
         }
     }
+}
+
+// The jungle's 2D backdrop behind the trees is two sprite groups (D_80101128_PiranhasPursuit), each one picture 320
+// wide, stretched over the window like the game's other full-screen pictures. The frame function places the first at
+// x and the second at x + 320, x a float kept within -320 to 0 that falls about 1.5 a frame (0x800FB4FC on), each at
+// the whole pixel (trunc). So at a display rate above the game's 30 it stepped 2, 1, 2, 1 pixels a frame, which the
+// renderer's in-between frames carried on unevenly, a jitter; and as x passed -320 and was put back by 320, both
+// pictures jumped by 320 at once and the renderer, taking each for the other moved, slid them across the window for a
+// frame, a flicker. us.toml's hook calls this there with x: it gives the game back the groups to draw, the two swapped
+// each time x is put back, so the picture on the window carries straight on and only the one past its edge jumps,
+// asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both by the part
+// of a pixel below x in quarter pixels; the hook then gives the game x floored, so the two still meet. The first is
+// cut at the window's left edge while x is below 0.
+static s16 piranhas_backdrop_order[2];
+extern s16 D_80101128_PiranhasPursuit[2];
+extern u8* D_800EE330[];
+
+s16* widescreen_piranhas_backdrop(f32 x) {
+    s32 fresh = -1;
+    s32 whole = (s32) x;
+    s32 quarters;
+    s32 i;
+
+    if (piranhas_backdrop_known && (x > piranhas_backdrop_last + 160.0f)) {
+        piranhas_backdrop_swapped = !piranhas_backdrop_swapped;
+        fresh = 1;
+    } else if (piranhas_backdrop_known && (x < piranhas_backdrop_last - 160.0f)) {
+        piranhas_backdrop_swapped = !piranhas_backdrop_swapped;
+        fresh = 0;
+    }
+    piranhas_backdrop_known = TRUE;
+    piranhas_backdrop_last = x;
+    piranhas_backdrop_order[0] = D_80101128_PiranhasPursuit[piranhas_backdrop_swapped ? 1 : 0];
+    piranhas_backdrop_order[1] = D_80101128_PiranhasPursuit[piranhas_backdrop_swapped ? 0 : 1];
+
+    if ((f32) whole > x) {
+        whole--;
+    }
+    quarters = (s32) ((x - (f32) whole) * 4.0f + 0.5f);
+    for (i = 0; i < 2; i++) {
+        u8* group = (piranhas_backdrop_order[i] < 0) ? NULL : D_800EE330[piranhas_backdrop_order[i]];
+
+        if (group == NULL) {
+            continue;
+        }
+        recomp_hud_sprite_nudge(*(void**) (group + 0xC), quarters, (i == 0) && (whole < 0), fresh == i);
+    }
+    return piranhas_backdrop_order;
 }
 
 // Its obstacles, the hanging vines, the logs and the boulders, 25 laid along the track (func_800FB5D4_PiranhasPursuit),
