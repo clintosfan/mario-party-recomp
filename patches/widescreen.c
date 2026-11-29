@@ -256,7 +256,7 @@ static s16 piranhas_copies[PIRANHAS_TREES][2];
 static s32 piranhas_backdrop_known;
 static s32 piranhas_backdrop_swapped;
 static f32 piranhas_backdrop_last;
-void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 cut, s32 fresh);
+void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 fresh);
 
 void widescreen_piranhas_trees_copied(omObjData* object) {
     s32 i;
@@ -272,7 +272,7 @@ void widescreen_piranhas_trees_copied(omObjData* object) {
     }
     piranhas_backdrop_known = FALSE;
     piranhas_backdrop_swapped = FALSE;
-    recomp_hud_sprite_nudge(0, 0, 0, 0);
+    recomp_hud_sprite_nudge(0, 0, 0);
 }
 
 void widescreen_piranhas_trees(omObjData* object) {
@@ -310,9 +310,9 @@ void widescreen_piranhas_trees(omObjData* object) {
 // pictures jumped by 320 at once and the renderer, taking each for the other moved, slid them across the window for a
 // frame, a flicker. us.toml's hook calls this there with x: it gives the game back the groups to draw, the two swapped
 // each time x is put back, so the picture on the window carries straight on and only the one past its edge jumps,
-// asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both by the part
-// of a pixel below x in quarter pixels; the hook then gives the game x floored, so the two still meet. The first is
-// cut at the window's left edge while x is below 0.
+// asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both pictures'
+// texels by the part of a pixel below x in quarter pixels, their rectangles staying on whole pixels, which is where
+// the renderer draws them in the game's frames; the hook then gives the game x floored, so the two still meet.
 static s16 piranhas_backdrop_order[2];
 extern s16 D_80101128_PiranhasPursuit[2];
 extern u8* D_800EE330[];
@@ -345,7 +345,7 @@ s16* widescreen_piranhas_backdrop(f32 x) {
         if (group == NULL) {
             continue;
         }
-        recomp_hud_sprite_nudge(*(void**) (group + 0xC), quarters, (i == 0) && (whole < 0), fresh == i);
+        recomp_hud_sprite_nudge(*(void**) (group + 0xC), quarters, fresh == i);
     }
     return piranhas_backdrop_order;
 }
