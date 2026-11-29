@@ -1,1 +1,1 @@
-- In Cast Aways, the sky no longer has two hard straight lines across its clouds near the top of the screen. They were joins between the pieces the sky is drawn in, faint on a TV and sharp at a PC's resolution.
+- In Tipsy Tourney, a cleared square now disappears completely once the shell has passed over it. Before, it shrank to a tiny gold diamond that stayed in the middle of the cleared space and flickered for the rest of the game. On a console that speck is smaller than a pixel, but at a high resolution it shows.
