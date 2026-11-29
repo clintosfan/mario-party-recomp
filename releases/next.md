@@ -1,3 +1,2 @@
-**Fixed:**
-
+- In Tipsy Tourney, a cleared square now disappears completely once the shell has passed over it. Before, it shrank to a tiny gold diamond that stayed in the middle of the cleared space and flickered for the rest of the game. On a console that speck is smaller than a pixel, but at a high resolution it shows.
 - In Piranha's Pursuit at a frame rate above 30, the jungle backdrop behind the trees now glides along with the trees. Before, it jittered as it moved, and every few seconds it flickered as it wrapped around.
