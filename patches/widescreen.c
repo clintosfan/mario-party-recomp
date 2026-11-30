@@ -443,9 +443,85 @@ s32 widescreen_limbo_sprite_freed(s32 index) {
     return index;
 }
 
-void widescreen_limbo_scenery_copied(void) {
+// Its course, the dirt track with the grass before and behind it, is the first model of the minigame's object (made in
+// func_800FA418_LimboDance), which the game moves to the scroll each frame (func_800FB058_LimboDance gives the object
+// the scroll as its x) and slides only the texture of (func_80027C1C), so its ends stand still in the picture. It is a
+// little wider than a 16:9 picture: a wider one showed black under its back corners, and at 32:9 past the dirt's ends
+// too, under the Toads and torches carried on there. A copy of it lies against each of its ends, placed each frame
+// where the course is plus or minus its width (its vertices' x from end to end, times the object's x scale), and
+// hidden and shown with it. The copies share its vertices (func_80023FC8 hands the copy the same model data), so they
+// show the same slid texture as it slides. They take 2 more of the game's 128 forms: with the 30 above, 123 of them.
+static omObjData* limbo_ground;
+static s16 limbo_ground_copies[2];
+static f32 limbo_ground_width;
+
+static s32 skate_lava_vertices(unk2C0C0StructC0* data);
+
+static void limbo_ground_copied(omObjData* object) {
+    unk2C0C0StructC0* data = D_800F2B7C[object->model[0]].unk_6C;
+    unk2C0C0StructE0* buffer;
+    s32 lo = 0x7FFF;
+    s32 hi = -0x8000;
+    s32 count;
+    s32 v;
+    s32 side;
+
+    limbo_ground = NULL;
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    buffer = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    if (buffer == NULL) {
+        return;
+    }
+    count = skate_lava_vertices(data);
+    for (v = 0; v < count; v++) {
+        lo = buffer[v].unk_00 < lo ? buffer[v].unk_00 : lo;
+        hi = buffer[v].unk_00 > hi ? buffer[v].unk_00 : hi;
+    }
+    if (hi <= lo) {
+        return;
+    }
+    limbo_ground_width = (f32)(hi - lo);
+    for (side = 0; side < 2; side++) {
+        limbo_ground_copies[side] = func_80023FC8(object->model[0]);
+    }
+    limbo_ground = object;
+}
+
+static void limbo_ground_placed(void) {
+    omObjData* ground = limbo_ground;
+    unk_ovl_2D_struct* own;
+    s32 side;
+
+    if (ground == NULL) {
+        return;
+    }
+    own = &D_800F2B7C[ground->model[0]];
+    for (side = 0; side < 2; side++) {
+        unk_ovl_2D_struct* copy;
+
+        if (limbo_ground_copies[side] < 0) {
+            continue;
+        }
+        copy = &D_800F2B7C[limbo_ground_copies[side]];
+        copy->unk_20 = own->unk_20;
+        copy->unk_24 = ground->trans.x + (side == 0 ? -1.0f : 1.0f) * limbo_ground_width * ground->scale.x;
+        copy->unk_28 = ground->trans.y;
+        copy->unk_2C = ground->trans.z;
+        copy->unk_30 = own->unk_30;
+        copy->unk_34 = own->unk_34;
+        copy->unk_38 = own->unk_38;
+        copy->unk_3C = ground->scale.x;
+        copy->unk_40 = ground->scale.y;
+        copy->unk_44 = ground->scale.z;
+    }
+}
+
+void widescreen_limbo_scenery_copied(omObjData* object) {
     s32 i;
 
+    limbo_ground_copied(object);
     for (i = 0; i < LIMBO_PROPS; i++) {
         LimboProp* prop = &D_800FF220_LimboDance[i];
 
@@ -509,6 +585,7 @@ void widescreen_limbo_scenery(void) {
         copy->unk_40 = own->unk_40;
         copy->unk_44 = own->unk_44;
     }
+    limbo_ground_placed();
 }
 
 // Musical Mushroom (overlay 0x0B)'s floor, the grass and the sand ring the players run round on, is one model, its
