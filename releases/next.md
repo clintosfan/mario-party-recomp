@@ -1,1 +1,0 @@
-- In Bumper Ball Maze on a picture wider than 4:3, the sea now reaches both sides of the screen. It stopped short of them, from its top corners down, and the flat dark blue behind it showed there.
