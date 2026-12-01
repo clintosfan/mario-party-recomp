@@ -469,6 +469,11 @@ text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r18 = mp_effect_pop(rdram, ctx-
 # draw doesn't read (0x800ED52C, whose matrix it draws at, is the frame's next free matrix, not a camera).
 # mp_model_course as each starts, with that camera, and mp_model_course_end before its one return.
 [[patches.hook]]
+func = "func_8002D2CC"
+before_vram = 0x8002D2CC
+text = "{ void mp_model_course_cell(uint8_t*, gpr, int32_t, gpr, gpr, gpr); mp_model_course_cell(rdram, ctx->r4, (int16_t)ctx->r5, ctx->r6, ctx->r7, ctx->r29); }"
+
+[[patches.hook]]
 func = "func_80029DB8"
 before_vram = 0x80029DB8
 text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32_t)(ctx->r6 & 0xFF)); }"
@@ -476,7 +481,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_80029DB8"
 before_vram = 0x8002A0DC
-text = "{ void mp_model_course_end(uint8_t*); mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 [[patches.hook]]
 func = "func_8002A0E4"
@@ -486,7 +491,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_8002A0E4"
 before_vram = 0x8002A77C
-text = "{ void mp_model_course_end(uint8_t*); mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 [[patches.hook]]
 func = "func_8002A92C"
@@ -496,7 +501,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_8002A92C"
 before_vram = 0x8002ACFC
-text = "{ void mp_model_course_end(uint8_t*); mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 # Platform Peril's fallen platforms hidden once parked (patches/widescreen.c, widescreen_platform_parked): the end of
 # each of its platforms' two frame functions, with the platform's object in s2. The game's registers are kept around
