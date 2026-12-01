@@ -360,6 +360,49 @@ f32 widescreen_piranhas_obstacle_reach(void) {
     return 1300.0f * mp_aspect_ratio() * (3.0f / 4.0f);
 }
 
+// Bobsled Run's racers on the progress bar between its two views: each frame func_800F6F20_BobsledRun places each
+// team's three sprite groups at x = its progress (a float, 0 to 1, D_800FF2A8_BobsledRun's first word for the one
+// team and the same 0x48 on for the other) times 262 plus 20, its start mark (the groups at 0x800FFADA, y 0x68 and
+// 0x6C) at x - 2 and its two heads (the s16s at 0x24 and 0x26 of the team's 0x48) at x + 12 and x + 2, each at the
+// whole pixel (trunc). A racer crosses the bar in about a minute, a pixel every two to four game frames, so at a
+// display rate above the game's 30 they stood still for frames and then slid a pixel, which the bar, stretched over a
+// wider picture, made a third more: a step every few game frames, while the views below them moved on every frame.
+// us.toml's hook calls this after the game has placed them: it asks the engine to draw each one's texels the part of
+// a pixel below its x further right, in quarter pixels (recomp_hud_sprite_nudge), their rectangles staying on whole
+// pixels, so a racer moves a quarter pixel at a time with its progress.
+typedef struct {
+    f32 progress;
+    u8 unk_04[0x20];
+    s16 heads[2];
+    u8 unk_28[0x20];
+} BobsledTeam;
+
+extern BobsledTeam D_800FF2A8_BobsledRun[2];
+// Slot Machine's name at this address, which is Bobsled Run's start marks' groups in its overlay.
+extern s16 D_800FFADA_SlotMachine[2];
+
+static void widescreen_bobsled_nudge(s16 index, f32 x) {
+    u8* group = (index < 0) ? NULL : D_800EE330[index];
+    s32 whole = (s32) x;
+
+    if ((group == NULL) || (x < 0.0f)) {
+        return;
+    }
+    recomp_hud_sprite_nudge(*(void**) (group + 0xC), (s32) ((x - (f32) whole) * 4.0f + 0.5f), 0);
+}
+
+void widescreen_bobsled_racers(void) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        f32 x = D_800FF2A8_BobsledRun[i].progress * 262.0f + 20.0f;
+
+        widescreen_bobsled_nudge(D_800FFADA_SlotMachine[i], x - 2.0f);
+        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[0], x + 12.0f);
+        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[1], x + 2.0f);
+    }
+}
+
 // Limbo Dance (overlay 0x29)'s scenery along the course, the torches, the Toads, the bushes and the trees and ferns
 // behind them, is 35 props (D_800FF220_LimboDance, made in func_800FA418_LimboDance), each a form of its own, which
 // the game keeps within the course's scroll plus or minus 1050: each frame (func_800FB058_LimboDance's loop) it moves
