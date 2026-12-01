@@ -468,6 +468,11 @@ text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r18 = mp_effect_pop(rdram, ctx-
 # one matrix. func_800247FC calls the course draw from 0x80024B4C and 0x80024B74 with the camera (s3) in a2, which the
 # draw doesn't read (0x800ED52C, whose matrix it draws at, is the frame's next free matrix, not a camera).
 # mp_model_course as each starts, with that camera, and mp_model_course_end before its one return.
+# A cell going out of view queued again for one frame, so the frames between still draw it where they still look
+# (mario-party-engine's src/model_ids.cpp says why): func_8002D2CC tells the engine each cell as it starts
+# (mp_model_course_cell: its model a0, part a1, matrix a2, sort matrix a3, and the draw's sp, as a3 is on the draw's
+# stack: sp + 0x10, 0x28 or 0x68), and before its return each course draw queues again through func_8002D2CC the cells
+# mp_model_course_left gives it, its registers kept around (the return's lw of ra is done; sp is still the draw's).
 [[patches.hook]]
 func = "func_8002D2CC"
 before_vram = 0x8002D2CC
