@@ -118,6 +118,11 @@ set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
 # at a choice in Mushroom Village's houses, one 24-pixel rect, slid to its place a game frame at a time, 30 steps a
 # second, while the room turned to it at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A texrect's texture steps a native pixel at a time from the rect's own edges, as with Emscripten
+# (RT64_RECT_OWN_PIXEL_GRID): without it a rect the frames between drew half a pixel off the screen's grid sampled a
+# texel before its first, which its wrapped tile reads from its other side, so the RESULTS boxes after Bobsled Run, sliding 6
+# pixels a game frame, showed their right border's colours down their left in the frames between.
+set(RT64_RECT_OWN_PIXEL_GRID ON)
 # A decal passes within the RDP's depth tolerance of the surface under it (RT64_RDP_DECAL_TOLERANCE), 2 to 4 times its
 # depth's slope where RT64 passes 1: Coin Block Blitz puts its ? blocks' square shadows a little above the ground, 1.1
 # to 4 times its slope, and RT64 drew none of them but half of one.
