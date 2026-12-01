@@ -472,7 +472,10 @@ text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r18 = mp_effect_pop(rdram, ctx-
 # (mario-party-engine's src/model_ids.cpp says why): func_8002D2CC tells the engine each cell as it starts
 # (mp_model_course_cell: its model a0, part a1, matrix a2, sort matrix a3, and the draw's sp, as a3 is on the draw's
 # stack: sp + 0x10, 0x28 or 0x68), and before its return each course draw queues again through func_8002D2CC the cells
-# mp_model_course_left gives it, its registers kept around (the return's lw of ra is done; sp is still the draw's).
+# mp_model_course_left gives it, its registers kept around (the return's lw of ra is done; sp is still the draw's),
+# while the cell's layer of the queue (its model's byte at 0x28) is under three quarters full (0x800F6538, its s16 count,
+# from 2; 0x800C3500, its u8 size: 192 192 128 64...): the models queued after the course keep a quarter of it, and a
+# Bobsled Run race filled at most 97 of layer 0 and 63 of layer 2 with the cells queued again.
 [[patches.hook]]
 func = "func_8002D2CC"
 before_vram = 0x8002D2CC
@@ -486,7 +489,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_80029DB8"
 before_vram = 0x8002A0DC
-text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { int32_t layer = MEM_BU(0x28, cell[0]) & 7; if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x800F6538 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800C3500 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 [[patches.hook]]
 func = "func_8002A0E4"
@@ -496,7 +499,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_8002A0E4"
 before_vram = 0x8002A77C
-text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { int32_t layer = MEM_BU(0x28, cell[0]) & 7; if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x800F6538 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800C3500 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 [[patches.hook]]
 func = "func_8002A92C"
@@ -506,7 +509,7 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 [[patches.hook]]
 func = "func_8002A92C"
 before_vram = 0x8002ACFC
-text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { int32_t layer = MEM_BU(0x28, cell[0]) & 7; if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x800F6538 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800C3500 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
 
 # Platform Peril's fallen platforms hidden once parked (patches/widescreen.c, widescreen_platform_parked): the end of
 # each of its platforms' two frame functions, with the platform's object in s2. The game's registers are kept around
