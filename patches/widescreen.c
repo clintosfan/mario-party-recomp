@@ -255,6 +255,9 @@ void widescreen_piranhas_ground_placed(omObjData* ground) {
 #define PIRANHAS_RING 3000.0f
 
 static s16 piranhas_copies[PIRANHAS_TREES][2];
+static s32 piranhas_tree_wrap[PIRANHAS_TREES];
+static f32 piranhas_tree_last_x[PIRANHAS_TREES];
+static s32 piranhas_tree_slot_n[PIRANHAS_TREES][3];
 
 // The jungle's 2D backdrop (below, widescreen_piranhas_backdrop), reset with the copies as the minigame starts.
 static s32 piranhas_backdrop_known;
@@ -263,13 +266,23 @@ static f32 piranhas_backdrop_last;
 void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 fresh);
 
 void widescreen_piranhas_trees_copied(omObjData* object) {
+    u8* entries = *(u8**) 0x80101124;
     s32 i;
     s32 side;
 
     for (i = 0; i < PIRANHAS_TREES; i++) {
         for (side = 0; side < 2; side++) {
-            piranhas_copies[i][side] = func_80023FC8(object->model[1 + i]);
+            s16 copy = func_80023FC8(object->model[1 + i]);
+            piranhas_copies[i][side] = copy;
+            if (copy >= 0) {
+                D_800F2B7C[copy].unk_08 = -1;
+            }
         }
+        piranhas_tree_wrap[i] = 0;
+        piranhas_tree_last_x[i] = (entries != NULL) ? *(f32*) (entries + i * 0x3C + 0x10) : D_800F2B7C[object->model[1 + i]].unk_24;
+        piranhas_tree_slot_n[i][0] = -999;
+        piranhas_tree_slot_n[i][1] = -999;
+        piranhas_tree_slot_n[i][2] = -999;
     }
     for (side = 0; side < 2; side++) {
         piranhas_ground_copies[side] = func_80023FC8(object->model[0]);
@@ -280,28 +293,60 @@ void widescreen_piranhas_trees_copied(omObjData* object) {
 }
 
 void widescreen_piranhas_trees(omObjData* object) {
+    u8* entries = *(u8**) 0x80101124;
+    f32 scroll = object->trans.x;
     s32 i;
-    s32 side;
+
+    if (entries == NULL) {
+        return;
+    }
 
     for (i = 0; i < PIRANHAS_TREES; i++) {
-        unk_ovl_2D_struct* tree = &D_800F2B7C[object->model[1 + i]];
+        unk_ovl_2D_struct* own = &D_800F2B7C[object->model[1 + i]];
+        f32 game_x = *(f32*) (entries + i * 0x3C + 0x10);
+        f32 delta = game_x - piranhas_tree_last_x[i];
+        f32 base_x;
+        f32 under;
+        s32 nearest;
+        s32 n;
 
-        for (side = 0; side < 2; side++) {
-            unk_ovl_2D_struct* copy;
+        if (delta > 1500.0f) {
+            piranhas_tree_wrap[i]++;
+        } else if (delta < -1500.0f) {
+            piranhas_tree_wrap[i]--;
+        }
+        piranhas_tree_last_x[i] = game_x;
 
-            if (piranhas_copies[i][side] < 0) {
-                continue;
+        base_x = game_x - (f32) piranhas_tree_wrap[i] * PIRANHAS_RING;
+        under = (scroll - base_x) / PIRANHAS_RING;
+        nearest = (s32) (under < 0.0f ? under - 0.5f : under + 0.5f);
+
+        for (n = nearest - 1; n <= nearest + 1; n++) {
+            s32 slot = ((n % 3) + 3) % 3;
+            f32 world_x = base_x + (f32) n * PIRANHAS_RING;
+            unk_ovl_2D_struct* target;
+
+            s32 wrapped = (piranhas_tree_slot_n[i][slot] != -999) && (piranhas_tree_slot_n[i][slot] != n);
+            piranhas_tree_slot_n[i][slot] = n;
+
+            if (slot == 0) {
+                target = own;
+            } else {
+                if (piranhas_copies[i][slot - 1] < 0) {
+                    continue;
+                }
+                target = &D_800F2B7C[piranhas_copies[i][slot - 1]];
+                target->unk_48 = own->unk_48;
+                target->unk_28 = own->unk_28;
+                target->unk_2C = own->unk_2C;
+                target->unk_30 = own->unk_30;
+                target->unk_34 = own->unk_34;
+                target->unk_38 = own->unk_38;
+                target->unk_40 = own->unk_40;
+                target->unk_44 = own->unk_44;
             }
-            copy = &D_800F2B7C[piranhas_copies[i][side]];
-            copy->unk_24 = tree->unk_24 + (side == 0 ? -PIRANHAS_RING : PIRANHAS_RING);
-            copy->unk_28 = tree->unk_28;
-            copy->unk_2C = tree->unk_2C;
-            copy->unk_30 = tree->unk_30;
-            copy->unk_34 = tree->unk_34;
-            copy->unk_38 = tree->unk_38;
-            copy->unk_3C = tree->unk_3C;
-            copy->unk_40 = tree->unk_40;
-            copy->unk_44 = tree->unk_44;
+            target->unk_3C = wrapped ? 0.0f : own->unk_3C;
+            target->unk_24 = world_x;
         }
     }
 }
