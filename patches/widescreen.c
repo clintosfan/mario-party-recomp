@@ -55,6 +55,10 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   screen's size, and the sea the players swim in, its surface, the sand and the rocks, is 3D that ends at 4:3's
 //   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its
 //   horizon and reef no longer meeting the 3D's.
+// - 0x0E, Face Lift: its backdrop ends at 4:3's edges, and each player's hand is a 2D sprite the game moves inside
+//   4:3, grabbing the point of the face in that player's quarter under it by where the game puts the face on the
+//   console's screen. A quarter widened out to the window's side (CAMERA_VIEW_SPLIT) drew its face that much further
+//   from the screen's middle than the game's hand and grab have it, so a hand over the face drawn took hold of nothing.
 // - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
 //   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
 //   views' 3D.
@@ -63,7 +67,7 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
 //   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
 //   the window is.
-static const u8 overlays_4x3[] = { 0x01, 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
+static const u8 overlays_4x3[] = { 0x01, 0x03, 0x04, 0x0E, 0x21, 0x30, 0x66, 0x67, 0x81 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage, floor or sea ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one
