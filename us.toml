@@ -1004,6 +1004,17 @@ text = "{ void widescreen_skate_lava(uint8_t*, recomp_context*); recomp_context 
 func = "func_800FA3B4_SkateBoardSkamper"
 before_vram = 0x800FA400
 text = "{ void widescreen_skate_goal_reach(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_skate_goal_reach(rdram, ctx); float reach = ctx->f0.fl; *ctx = saved; ctx->f2.fl = reach; }"
+
+# Skateboard Scamper's lava waved and glowed from its first frame. The camera's object (its model is the lava) runs
+# func_800F7D50 each frame, which calls func_800F7758_SkateBoardSkamper at its end: that sets each of the lava's
+# vertices' height and colour (orange and red by its wave) from the model's own. But while the fade-in from white runs
+# (func_80072718 not 0) the object's first state returns before it gets there, so through the fade the lava was drawn
+# flat in the model's own colours, a bright yellow, and the frame the fade ended it turned the darker orange at once.
+# Here the waving is called while the fade runs too, the object in s0. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_800F7D50_SkateBoardSkamper"
+before_vram = 0x800F7DB0
+text = "if (ctx->r2 != 0) { recomp_context saved = *ctx; ctx->r4 = ctx->r16; func_800F7758_SkateBoardSkamper(rdram, ctx); *ctx = saved; }"
 # A board's characters and props hidden once off the screen (patches/widescreen.c, widescreen_board_shown): in
 # func_8003DE60, after func_8004B730 has written the one's place on the screen at sp + 0x10, before the test loads its X.
 # The game's registers are kept around the call.
