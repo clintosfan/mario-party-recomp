@@ -198,7 +198,7 @@ if (MP_PATCHES)
 
     # make is incremental, so this runs every build and relinks only when a patch source changed.
     add_custom_target(PatchesBin
-        COMMAND ${CMAKE_COMMAND} -E env CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD} make
+        COMMAND wsl make CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/patches
         BYPRODUCTS ${CMAKE_SOURCE_DIR}/patches/patches.elf
     )
