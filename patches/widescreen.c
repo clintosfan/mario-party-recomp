@@ -364,14 +364,15 @@ void widescreen_piranhas_trees(omObjData* object) {
 // each time x is put back, so the picture on the window carries straight on and only the one past its edge jumps,
 // asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both pictures'
 // texels by the part of a pixel below x in quarter pixels, their rectangles staying on whole pixels, which is where
-// the renderer draws them in the game's frames; the hook then gives the game x floored, so the two still meet.
+// the renderer draws them in the game's frames (a part that rounds to four quarters is the next whole pixel at none);
+// the hook then gives the game that whole pixel, so the two still meet.
 static s16 piranhas_backdrop_order[2];
 extern s16 D_80101128_PiranhasPursuit[2];
 extern u8* D_800EE330[];
 
 // The x it is placed by: the game's is where the camera is heading (f22 plus D_801012D4, the x it also hands
 // func_800F6C78_PiranhasPursuit), a little ahead of Center.x, where the camera is. A 4:3 picture keeps the game's, as
-// the console draws it (Center.x there moved the bushes about a pixel); a wider one takes Center.x.
+// the console draws it; a wider one takes Center.x.
 f32 widescreen_piranhas_backdrop_basis(f32 x) {
     if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.001f) {
         return x;
