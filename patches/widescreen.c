@@ -412,11 +412,18 @@ void widescreen_bobsled_racers(void) {
 // the game keeps within the course's scroll plus or minus 1050: each frame (func_800FB058_LimboDance's loop) it moves
 // one that has fallen behind the scroll minus 1050 on by 2100, so they repeat every 2100. The camera follows the
 // scroll, and a picture wider than 4:3 reached past the ring's ends, so props popped out at its left edge and in at its
-// right as the players went on. A copy of each a ring's width away, on the side away from the camera's middle, placed
-// each frame where the game's own one is, carries them on as they repeat: a prop left of the camera has its copy 2100
-// to its right, past the ring's right end, and one right of it its copy to its left. One copy each is enough as long
-// as the picture's half width at a prop's depth is under 2100. The 5 ferns in front of the course, 400 in front of it,
-// are left out: so near the camera the picture is narrower than the ring there at any width. us.toml's hooks call
+// right as the players went on. A copy of each a ring's width away carries them on as they repeat: each prop has two
+// places, its own x and that x 2100 on the camera's middle's other side (the middle taken as the course's x plus 130,
+// LIMBO_CAMERA_AHEAD, where the camera looks as it follows the scroll), and the game's form and its copy each
+// keep one of them. When the game moves a prop on by 2100 its new x is where its copy already stands, so the two swap
+// forms' places only in name: whichever form already stands at a place stays there, and only the one that was out past
+// the ring's far end goes on to the new other place (limbo_slot_x). A form that goes on by more than 500 in a frame is
+// turned 180 degrees for that one frame, so the renderer's check for a form turned more than 75 degrees draws it where
+// it is rather than sliding it across the picture from where it was (model_ids.cpp); the next frame turns it back. The
+// copies of the 3 Toads (props 3 to 5) are set to play their drumming as the game's own are (func_80025EB4). One copy
+// each is enough as long as the picture's half width at a prop's depth is under 2100. The 5 ferns in front of the
+// course, 400 in front of it, have no copy (so near the camera the picture is narrower than the ring there at any
+// width), but get the same turn when the game moves them on, so they don't slide across either. us.toml's hooks call
 // these once the setup has made the props and after the frame's loop has moved them. The 30 copies take 30 of the
 // game's 128 forms, of which the minigame uses 91.
 #define LIMBO_PROPS 35
@@ -438,9 +445,27 @@ typedef struct {
 } LimboProp; // sizeof 0x60
 extern LimboProp* D_800FF220_LimboDance;
 
+// A torch's flame and its two glows are sprites of the minigame's own (D_80103298, a list of D_800FF1FC_LimboDance
+// made in func_800FB93C_LimboDance, 16 long, the torches' 9 the only ones it uses), which the game moves to the torch
+// as the torch moves on. The copies of the torches' have places of their own added to the end of the list, 9 more, so
+// that the game's draw (func_800FE3CC_LimboDance) makes room for each's matrix: us.toml's hook asks for them as the
+// list is made (widescreen_limbo_sprites). Until the torch's is there, and once it is gone, a copy is marked used and
+// hidden (its first word not -1, LIMBO_SPRITE_HIDDEN), so the game never takes its place for a sprite of its own. As
+// the draw starts (widescreen_limbo_sprites_placed) each copy is made its torch's sprite again, its display lists and
+// vertices included, and the torch's own and the copy are put at the torch's two places (limbo_slot_x, above), so the
+// flame stays with whichever form of the torch stands there. The game draws the sprites in one display list of its
+// container form's (D_800FF218_LimboDance, built anew in one of 3 buffers, D_800FE9B0_LimboDance the one this frame),
+// a matrix (G_MTX, 0xDA) and a call (0xDE) for each sprite in use in the list's order, then its end (0xDF). Its
+// matrices have no ids of their own, so the renderer matched them by order, and a sprite shown or hidden, or moved on
+// by 2100, slid another's flame across the picture. As the draw ends (widescreen_limbo_sprites_drawn) that list is
+// copied into one of the patch's with each sprite's matrix and call in a matrix group of its own, by the sprite's
+// place in the list, drawn where it is (not slid) in the frame it goes on by more than 500. The game frees a sprite's
+// lists and vertices when it ends one (func_800FDE38_LimboDance: at the minigame's end, each), and those of a copy are
+// its torch's, so us.toml's hook there turns a copy's away (widescreen_limbo_sprite_freed).
 #define LIMBO_TORCHES 3
 #define LIMBO_SPRITE_COPIES (LIMBO_TORCHES * 3)
 #define LIMBO_SPRITE_MAX 32
+#define LIMBO_SPRITE_DL_LENGTH 256
 #define LIMBO_SPRITE_HIDDEN 0x20
 #define LIMBO_SPRITE_WORDS (0x5C / 4)
 
@@ -453,6 +478,10 @@ typedef struct {
     /* 0x44 */ char unk44[0x18];
 } LimboSprite; // sizeof 0x5C
 extern LimboSprite* D_80103298;
+extern s32 D_800FF1FC_LimboDance; // the list's length
+extern s32 D_800FF218_LimboDance; // the form whose display list draws the sprites
+extern s32 D_800FE9B0_LimboDance; // which of its 3 display list buffers the frame builds
+extern f32 D_800FE9B4_LimboDance; // taken for the course's x before its object is there
 
 extern void func_80025EB4(s16, s32, s32);
 
@@ -462,7 +491,7 @@ static f32 limbo_base_yaw[LIMBO_PROPS];
 static u8 limbo_slot_inited[LIMBO_PROPS];
 static f32 limbo_sprite_prev_x[LIMBO_SPRITE_MAX];
 static u8 limbo_sprite_x_inited[LIMBO_SPRITE_MAX];
-static Gfx limbo_sprite_dl[3][256];
+static Gfx limbo_sprite_dl[3][LIMBO_SPRITE_DL_LENGTH];
 static s32 limbo_sprites; // the list's own length, the copies' after it
 
 s32 widescreen_limbo_sprites(s32 length) {
@@ -498,6 +527,14 @@ s32 widescreen_limbo_sprite_freed(s32 index) {
     return index;
 }
 
+// Its course, the dirt track with the grass before and behind it, is the first model of the minigame's object (made in
+// func_800FA418_LimboDance), which the game moves to the scroll each frame (func_800FB058_LimboDance gives the object
+// the scroll as its x) and slides only the texture of (func_80027C1C), so its ends stand still in the picture. It is a
+// little wider than a 16:9 picture: a wider one showed black under its back corners, and at 32:9 past the dirt's ends
+// too, under the Toads and torches carried on there. A copy of it lies against each of its ends, placed each frame
+// where the course is plus or minus its width (its vertices' x from end to end, times the object's x scale), and
+// hidden and shown with it. The copies share its vertices (func_80023FC8 hands the copy the same model data), so they
+// show the same slid texture as it slides. They take 2 more of the game's 128 forms: with the 30 above, 123 of them.
 static omObjData* limbo_ground;
 static s16 limbo_ground_copies[2];
 static f32 limbo_ground_width;
@@ -647,9 +684,9 @@ void widescreen_limbo_sprites_placed(void) {
 }
 
 void widescreen_limbo_sprites_drawn(void) {
-    s32 container = *(s32*)0x800FF218;
-    s32 buf = *(s32*)0x800FE9B0;
-    s32 total = *(s32*)0x800FF1FC;
+    s32 container = D_800FF218_LimboDance;
+    s32 buf = D_800FE9B0_LimboDance;
+    s32 total = D_800FF1FC_LimboDance;
     Gfx* src;
     Gfx* dst;
     s32 active[LIMBO_SPRITE_MAX];
@@ -680,6 +717,12 @@ void widescreen_limbo_sprites_drawn(void) {
         u32 w1 = src->words.w1;
         u8 op = (u8)(w0 >> 24);
         src++;
+
+        // A sprite's matrix and call take 5 commands here (its group's 2, the two, and the group's end): a list that
+        // would not fit, or has no end, is left the game's own.
+        if (dst + 5 > limbo_sprite_dl[buf] + LIMBO_SPRITE_DL_LENGTH) {
+            return;
+        }
 
         if (op == 0xDA && draw_idx < active_count) {
             s32 slot = active[draw_idx++];
@@ -716,7 +759,7 @@ void widescreen_limbo_sprites_drawn(void) {
 }
 
 void widescreen_limbo_scenery(void) {
-    f32 center = (limbo_ground != NULL ? limbo_ground->trans.x : *(f32*)0x800FE9B4) + LIMBO_CAMERA_AHEAD;
+    f32 center = (limbo_ground != NULL ? limbo_ground->trans.x : D_800FE9B4_LimboDance) + LIMBO_CAMERA_AHEAD;
     s32 i;
 
     for (i = 0; i < LIMBO_PROPS; i++) {
