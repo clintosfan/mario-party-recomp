@@ -414,6 +414,20 @@ f32 widescreen_piranhas_obstacle_reach(void) {
     return 1300.0f * mp_aspect_ratio() * (3.0f / 4.0f);
 }
 
+// Its rain: 64 drops falling across the view, each set going at a random x 1400 wide round 100, as the drops start and
+// as each falls out of the view (func_800FCABC_PiranhasPursuit and func_800FCE78_PiranhasPursuit), and drawn as
+// lines (G_LINE3D, func_800FC9C4_PiranhasPursuit), which CMakeLists.txt's RT64_DRAW_LINES draws. A picture wider than
+// 4:3 had rain only in its 4:3 middle; us.toml's hooks call this as each drop's x is stored, and spread it as far
+// round 100 as the picture is wider than 4:3.
+f32 widescreen_piranhas_rain_x(f32 x) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+
+    if (wider <= 1.0f) {
+        return x;
+    }
+    return 100.0f + (x - 100.0f) * wider;
+}
+
 // Bobsled Run's racers on the progress bar between its two views: each frame func_800F6F20_BobsledRun places each
 // team's three sprite groups at x = its progress (a float, 0 to 1, D_800FF2A8_BobsledRun's first word for the one
 // team and the same 0x48 on for the other) times 262 plus 20, its start mark (the groups at 0x800FFADA, y 0x68 and

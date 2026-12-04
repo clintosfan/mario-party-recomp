@@ -313,24 +313,18 @@ text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_c
 func = "func_800FBE00_PiranhasPursuit"
 before_vram = 0x800FC0D4
 text = "{ void widescreen_piranhas_obstacle_reach(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_piranhas_obstacle_reach(rdram, ctx); float reach = ctx->f0.fl; *ctx = saved; ctx->f2.fl = reach; }"
-# Piranha's Pursuit's rain display list (patches/piranhas_pursuit.c, piranhas_build_rain_dl): replaces
-# func_800FC9C4_PiranhasPursuit so its G_VTX uses physical RDRAM addresses and draws thin quads instead of L3DEX2
-# G_LINE3D commands that RT64 does not render.
-[[patches.hook]]
-func = "func_800FC9C4_PiranhasPursuit"
-before_vram = 0x800FC9C4
-text = "{ void piranhas_build_rain_dl(uint8_t*, recomp_context*); piranhas_build_rain_dl(rdram, ctx); return; }"
-# Piranha's Pursuit's ambient rain spawn range widened for widescreen (patches/piranhas_pursuit.c,
-# piranhas_rain_widen_x): scales the initial and per-frame local X spawn offset around 100.0f by mp_aspect_ratio().
+# Piranha's Pursuit's rain spread out to a wide picture's edges (patches/widescreen.c, widescreen_piranhas_rain_x): its
+# drops' setup and their frame function, as each stores a new drop's x (f0), 1400 wide round 100. The game's registers
+# are kept around the call.
 [[patches.hook]]
 func = "func_800FCABC_PiranhasPursuit"
 before_vram = 0x800FCB74
-text = "{ void piranhas_rain_widen_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; piranhas_rain_widen_x(rdram, ctx); float widened = ctx->f0.fl; *ctx = saved; ctx->f0.fl = widened; }"
+text = "{ void widescreen_piranhas_rain_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_piranhas_rain_x(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
 
 [[patches.hook]]
 func = "func_800FCE78_PiranhasPursuit"
 before_vram = 0x800FD01C
-text = "{ void piranhas_rain_widen_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; piranhas_rain_widen_x(rdram, ctx); float widened = ctx->f0.fl; *ctx = saved; ctx->f0.fl = widened; }"
+text = "{ void widescreen_piranhas_rain_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_piranhas_rain_x(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
 
 
 
