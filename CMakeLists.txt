@@ -122,6 +122,9 @@ set(RT64_INTERPOLATE_RECT_SCROLLS ON)
 # depth's slope where RT64 passes 1: Coin Block Blitz puts its ? blocks' square shadows a little above the ground, 1.1
 # to 4 times its slope, and RT64 drew none of them but half of one.
 set(RT64_RDP_DECAL_TOLERANCE ON)
+# Piranha's Pursuit's rain is the line microcode's G_LINE3D, which RT64 leaves out unless RT64_DRAW_LINES is on: drawn
+# as the RSP draws a line, 1.5 pixels wide between its ends' places on the screen, in the frames between too.
+set(RT64_DRAW_LINES ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)

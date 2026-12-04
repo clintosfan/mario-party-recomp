@@ -255,6 +255,10 @@ void widescreen_piranhas_ground_placed(omObjData* ground) {
 #define PIRANHAS_RING 3000.0f
 
 static s16 piranhas_copies[PIRANHAS_TREES][2];
+static s32 piranhas_tree_wrap[PIRANHAS_TREES];
+static f32 piranhas_tree_last_x[PIRANHAS_TREES];
+static f32 piranhas_tree_rot_y[PIRANHAS_TREES];
+static s32 piranhas_tree_slot_n[PIRANHAS_TREES][3];
 
 // The jungle's 2D backdrop (below, widescreen_piranhas_backdrop), reset with the copies as the minigame starts.
 static s32 piranhas_backdrop_known;
@@ -263,13 +267,21 @@ static f32 piranhas_backdrop_last;
 void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 fresh);
 
 void widescreen_piranhas_trees_copied(omObjData* object) {
+    u8* entries = *(u8**) 0x80101124;
     s32 i;
     s32 side;
 
     for (i = 0; i < PIRANHAS_TREES; i++) {
+        unk_ovl_2D_struct* own = &D_800F2B7C[object->model[1 + i]];
         for (side = 0; side < 2; side++) {
             piranhas_copies[i][side] = func_80023FC8(object->model[1 + i]);
         }
+        piranhas_tree_wrap[i] = 0;
+        piranhas_tree_last_x[i] = (entries != NULL) ? *(f32*) (entries + i * 0x3C + 0x10) : own->unk_24;
+        piranhas_tree_rot_y[i] = own->unk_34;
+        piranhas_tree_slot_n[i][0] = -999;
+        piranhas_tree_slot_n[i][1] = -999;
+        piranhas_tree_slot_n[i][2] = -999;
     }
     for (side = 0; side < 2; side++) {
         piranhas_ground_copies[side] = func_80023FC8(object->model[0]);
@@ -280,28 +292,64 @@ void widescreen_piranhas_trees_copied(omObjData* object) {
 }
 
 void widescreen_piranhas_trees(omObjData* object) {
+    u8* entries = *(u8**) 0x80101124;
+    f32 center_x = object->trans.x - 150.0f;
     s32 i;
-    s32 side;
+
+    if (entries == NULL) {
+        return;
+    }
 
     for (i = 0; i < PIRANHAS_TREES; i++) {
-        unk_ovl_2D_struct* tree = &D_800F2B7C[object->model[1 + i]];
+        unk_ovl_2D_struct* own = &D_800F2B7C[object->model[1 + i]];
+        f32 game_x = *(f32*) (entries + i * 0x3C + 0x10);
+        f32 game_z = *(f32*) (entries + i * 0x3C + 0x18);
+        f32 delta = game_x - piranhas_tree_last_x[i];
+        f32 base_x;
+        f32 under;
+        s32 nearest;
+        s32 n;
 
-        for (side = 0; side < 2; side++) {
-            unk_ovl_2D_struct* copy;
+        if (delta > 1500.0f) {
+            piranhas_tree_wrap[i]++;
+        } else if (delta < -1500.0f) {
+            piranhas_tree_wrap[i]--;
+        }
+        piranhas_tree_last_x[i] = game_x;
 
-            if (piranhas_copies[i][side] < 0) {
-                continue;
+        base_x = game_x - (f32) piranhas_tree_wrap[i] * PIRANHAS_RING;
+        under = (center_x - base_x) / PIRANHAS_RING;
+        nearest = (s32) (under < 0.0f ? under - 0.5f : under + 0.5f);
+
+        for (n = nearest - 1; n <= nearest + 1; n++) {
+            s32 slot = ((n % 3) + 3) % 3;
+            f32 world_x = base_x + (f32) n * PIRANHAS_RING;
+            unk_ovl_2D_struct* target;
+            s32 wrapped = (piranhas_tree_slot_n[i][slot] != -999) && (piranhas_tree_slot_n[i][slot] != n);
+
+            piranhas_tree_slot_n[i][slot] = n;
+
+            if (slot == 0) {
+                target = own;
+            } else {
+                if (piranhas_copies[i][slot - 1] < 0) {
+                    continue;
+                }
+                target = &D_800F2B7C[piranhas_copies[i][slot - 1]];
+                target->unk_20 = own->unk_20;
+                target->unk_48 = own->unk_48;
+                target->unk_28 = own->unk_28;
+                target->unk_30 = own->unk_30;
+                target->unk_38 = own->unk_38;
+                target->unk_3C = own->unk_3C;
+                target->unk_40 = own->unk_40;
+                target->unk_44 = own->unk_44;
             }
-            copy = &D_800F2B7C[piranhas_copies[i][side]];
-            copy->unk_24 = tree->unk_24 + (side == 0 ? -PIRANHAS_RING : PIRANHAS_RING);
-            copy->unk_28 = tree->unk_28;
-            copy->unk_2C = tree->unk_2C;
-            copy->unk_30 = tree->unk_30;
-            copy->unk_34 = tree->unk_34;
-            copy->unk_38 = tree->unk_38;
-            copy->unk_3C = tree->unk_3C;
-            copy->unk_40 = tree->unk_40;
-            copy->unk_44 = tree->unk_44;
+            // Each copy a little apart in depth, and turned a third round on the frame its slot moves a ring on, so
+            // RT64 pairs no copy with another's place nor with its own of the frame before, and slides none across.
+            target->unk_2C = game_z + (f32) (i * 3 + slot) * 0.2f;
+            target->unk_34 = piranhas_tree_rot_y[i] + (wrapped ? 120.0f : 0.0f);
+            target->unk_24 = world_x;
         }
     }
 }
@@ -316,10 +364,21 @@ void widescreen_piranhas_trees(omObjData* object) {
 // each time x is put back, so the picture on the window carries straight on and only the one past its edge jumps,
 // asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both pictures'
 // texels by the part of a pixel below x in quarter pixels, their rectangles staying on whole pixels, which is where
-// the renderer draws them in the game's frames; the hook then gives the game x floored, so the two still meet.
+// the renderer draws them in the game's frames (a part that rounds to four quarters is the next whole pixel at none);
+// the hook then gives the game that whole pixel, so the two still meet.
 static s16 piranhas_backdrop_order[2];
 extern s16 D_80101128_PiranhasPursuit[2];
 extern u8* D_800EE330[];
+
+// The x it is placed by: the game's is where the camera is heading (f22 plus D_801012D4, the x it also hands
+// func_800F6C78_PiranhasPursuit), a little ahead of Center.x, where the camera is. A 4:3 picture keeps the game's, as
+// the console draws it; a wider one takes Center.x.
+f32 widescreen_piranhas_backdrop_basis(f32 x) {
+    if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.001f) {
+        return x;
+    }
+    return Center.x;
+}
 
 s16* widescreen_piranhas_backdrop(f32 x) {
     s32 fresh = -1;
@@ -343,6 +402,10 @@ s16* widescreen_piranhas_backdrop(f32 x) {
         whole--;
     }
     quarters = (s32) ((x - (f32) whole) * 4.0f + 0.5f);
+    if (quarters == 4) {
+        quarters = 0;
+        whole++;
+    }
     for (i = 0; i < 2; i++) {
         u8* group = (piranhas_backdrop_order[i] < 0) ? NULL : D_800EE330[piranhas_backdrop_order[i]];
 
@@ -362,6 +425,20 @@ s16* widescreen_piranhas_backdrop(f32 x) {
 // past the wider picture's edges, and at 4:3 the game's own 1300.
 f32 widescreen_piranhas_obstacle_reach(void) {
     return 1300.0f * mp_aspect_ratio() * (3.0f / 4.0f);
+}
+
+// Its rain: 64 drops falling across the view, each set going at a random x 1400 wide round 100, as the drops start and
+// as each falls out of the view (func_800FCABC_PiranhasPursuit and func_800FCE78_PiranhasPursuit), and drawn as
+// lines (G_LINE3D, func_800FC9C4_PiranhasPursuit), which CMakeLists.txt's RT64_DRAW_LINES draws. A picture wider than
+// 4:3 had rain only in its 4:3 middle; us.toml's hooks call this as each drop's x is stored, and spread it as far
+// round 100 as the picture is wider than 4:3.
+f32 widescreen_piranhas_rain_x(f32 x) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+
+    if (wider <= 1.0f) {
+        return x;
+    }
+    return 100.0f + (x - 100.0f) * wider;
 }
 
 // Bobsled Run's racers on the progress bar between its two views: each frame func_800F6F20_BobsledRun places each
