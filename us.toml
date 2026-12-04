@@ -339,6 +339,16 @@ func = "func_800FDE38_LimboDance"
 before_vram = 0x800FDE38
 text = "{ void widescreen_limbo_sprite_freed(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprite_freed(rdram, ctx); saved.r4 = ctx->r2; *ctx = saved; }"
 
+[[patches.hook]]
+func = "func_800FE3CC_LimboDance"
+before_vram = 0x800FE3CC
+text = "{ void widescreen_limbo_sprites_placed(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprites_placed(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FE3CC_LimboDance"
+before_vram = 0x800FE890
+text = "{ void widescreen_limbo_sprites_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprites_drawn(rdram, ctx); *ctx = saved; }" 
+
 # Musical Mushroom's floor carried on past its edges with copies of it (patches/widescreen.c, widescreen_musical_floor):
 # its stage object's setup, with the object in s3, once it has made the floor and is about to return.
 [[patches.hook]]
