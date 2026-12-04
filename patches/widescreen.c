@@ -373,7 +373,7 @@ extern u8* D_800EE330[];
 // func_800F6C78_PiranhasPursuit), a little ahead of Center.x, where the camera is. A 4:3 picture keeps the game's, as
 // the console draws it (Center.x there moved the bushes about a pixel); a wider one takes Center.x.
 f32 widescreen_piranhas_backdrop_basis(f32 x) {
-    if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.0f) {
+    if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.001f) {
         return x;
     }
     return Center.x;
