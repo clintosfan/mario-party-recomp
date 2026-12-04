@@ -345,6 +345,8 @@ void widescreen_piranhas_trees(omObjData* object) {
                 target->unk_40 = own->unk_40;
                 target->unk_44 = own->unk_44;
             }
+            // Each copy a little apart in depth, and turned a third round on the frame its slot moves a ring on, so
+            // RT64 pairs no copy with another's place nor with its own of the frame before, and slides none across.
             target->unk_2C = game_z + (f32) (i * 3 + slot) * 0.2f;
             target->unk_34 = piranhas_tree_rot_y[i] + (wrapped ? 120.0f : 0.0f);
             target->unk_24 = world_x;
@@ -366,6 +368,16 @@ void widescreen_piranhas_trees(omObjData* object) {
 static s16 piranhas_backdrop_order[2];
 extern s16 D_80101128_PiranhasPursuit[2];
 extern u8* D_800EE330[];
+
+// The x it is placed by: the game's is where the camera is heading (f22 plus D_801012D4, the x it also hands
+// func_800F6C78_PiranhasPursuit), a little ahead of Center.x, where the camera is. A 4:3 picture keeps the game's, as
+// the console draws it (Center.x there moved the bushes about a pixel); a wider one takes Center.x.
+f32 widescreen_piranhas_backdrop_basis(f32 x) {
+    if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.0f) {
+        return x;
+    }
+    return Center.x;
+}
 
 s16* widescreen_piranhas_backdrop(f32 x) {
     s32 fresh = -1;

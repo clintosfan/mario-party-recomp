@@ -297,14 +297,17 @@ func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB030
 text = "{ void widescreen_piranhas_trees(uint8_t*, recomp_context*); ctx->r4 = ctx->r19; widescreen_piranhas_trees(rdram, ctx); }"
 
-# Piranha's Pursuit's jungle backdrop carried on smoothly (patches/widescreen.c, widescreen_piranhas_backdrop): its
-# object's frame function, with x in f20 and s1 at the two sprite groups, just before it places them. s1 is then the
-# patch's groups, in the order to draw, and f20 x floored; the game's registers are kept around the call.
+# Piranha's Pursuit's backdrop x in a wide picture (patches/widescreen.c, widescreen_piranhas_backdrop_basis):
+# its object's frame function, with x in f2 as the game made it from where its camera is heading; the game's
+# registers are kept around the call.
 [[patches.hook]]
 func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB420
-text = "{ fpr cam; cam.u32l = MEM_W(0X6524, S32(0X800F << 16)); ctx->f2.fl = cam.fl; }"
+text = "{ void widescreen_piranhas_backdrop_basis(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f2.fl; widescreen_piranhas_backdrop_basis(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f2.fl = x; }"
 
+# Piranha's Pursuit's jungle backdrop carried on smoothly (patches/widescreen.c, widescreen_piranhas_backdrop): its
+# object's frame function, with x in f20 and s1 at the two sprite groups, just before it places them. s1 is then the
+# patch's groups, in the order to draw, and f20 x floored; the game's registers are kept around the call.
 [[patches.hook]]
 func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB4FC
