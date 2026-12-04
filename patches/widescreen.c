@@ -489,16 +489,27 @@ void widescreen_bobsled_racers(void) {
 // the game keeps within the course's scroll plus or minus 1050: each frame (func_800FB058_LimboDance's loop) it moves
 // one that has fallen behind the scroll minus 1050 on by 2100, so they repeat every 2100. The camera follows the
 // scroll, and a picture wider than 4:3 reached past the ring's ends, so props popped out at its left edge and in at its
-// right as the players went on. A copy of each a ring's width away, on the side away from the camera's middle, placed
-// each frame where the game's own one is, carries them on as they repeat: a prop left of the camera has its copy 2100
-// to its right, past the ring's right end, and one right of it its copy to its left. One copy each is enough as long
-// as the picture's half width at a prop's depth is under 2100. The 5 ferns in front of the course, 400 in front of it,
-// are left out: so near the camera the picture is narrower than the ring there at any width. us.toml's hooks call
+// right as the players went on. A copy of each a ring's width away carries them on as they repeat: each prop has two
+// places, its own x and that x 2100 on the camera's middle's other side (the middle taken as the course's x plus 130,
+// LIMBO_CAMERA_AHEAD, where the camera looks as it follows the scroll), and the game's form and its copy each
+// keep one of them. When the game moves a prop on by 2100 its new x is where its copy already stands, so the two swap
+// forms' places only in name: whichever form already stands at a place stays there, and only the one that was out past
+// the ring's far end goes on to the new other place (limbo_slot_x). A form that goes on by more than 500 in a frame is
+// turned 180 degrees for that one frame, so the renderer's check for a form turned more than 75 degrees draws it where
+// it is rather than sliding it across the picture from where it was (model_ids.cpp); the next frame turns it back. The
+// copies of the 3 Toads (props 3 to 5) are set to play their drumming as the game's own are (func_80025EB4). One copy
+// each is enough as long as the picture's half width at a prop's depth is under 2100. The 5 ferns in front of the
+// course, 400 in front of it, have no copy (so near the camera the picture is narrower than the ring there at any
+// width), but get the same turn when the game moves them on, so they don't slide across either. us.toml's hooks call
 // these once the setup has made the props and after the frame's loop has moved them. The 30 copies take 30 of the
 // game's 128 forms, of which the minigame uses 91.
 #define LIMBO_PROPS 35
 #define LIMBO_RING 2100.0f
+#define LIMBO_CAMERA_AHEAD 130.0f
 #define LIMBO_TORCH 2
+#define LIMBO_TOAD_FIRST 3
+#define LIMBO_TOAD_LAST 5
+#define LIMBO_SPRITE_GROUP_BASE 0x004C4900u
 
 typedef struct {
     /* 0x00 */ s16 kind; // 2 a torch, with its flame and two glows
@@ -515,14 +526,23 @@ extern LimboProp* D_800FF220_LimboDance;
 // made in func_800FB93C_LimboDance, 16 long, the torches' 9 the only ones it uses), which the game moves to the torch
 // as the torch moves on. The copies of the torches' have places of their own added to the end of the list, 9 more, so
 // that the game's draw (func_800FE3CC_LimboDance) makes room for each's matrix: us.toml's hook asks for them as the
-// list is made (widescreen_limbo_sprites). Each is a copy of its torch's sprite, its display lists and vertices
-// included, moved as the torch's copy is, and the game draws it as its own. Until the torch's is there, and once it
-// is gone, a copy is marked used and hidden (its first word not -1, LIMBO_SPRITE_HIDDEN), so the game never takes its
-// place for a sprite of its own. The game frees a sprite's lists and vertices when it ends one (func_800FDE38_LimboDance:
-// at the minigame's end, each), and those of a copy are its torch's, so us.toml's hook there turns a copy's away
-// (widescreen_limbo_sprite_freed).
+// list is made (widescreen_limbo_sprites). Until the torch's is there, and once it is gone, a copy is marked used and
+// hidden (its first word not -1, LIMBO_SPRITE_HIDDEN), so the game never takes its place for a sprite of its own. As
+// the draw starts (widescreen_limbo_sprites_placed) each copy is made its torch's sprite again, its display lists and
+// vertices included, and the torch's own and the copy are put at the torch's two places (limbo_slot_x, above), so the
+// flame stays with whichever form of the torch stands there. The game draws the sprites in one display list of its
+// container form's (D_800FF218_LimboDance, built anew in one of 3 buffers, D_800FE9B0_LimboDance the one this frame),
+// a matrix (G_MTX, 0xDA) and a call (0xDE) for each sprite in use in the list's order, then its end (0xDF). Its
+// matrices have no ids of their own, so the renderer matched them by order, and a sprite shown or hidden, or moved on
+// by 2100, slid another's flame across the picture. As the draw ends (widescreen_limbo_sprites_drawn) that list is
+// copied into one of the patch's with each sprite's matrix and call in a matrix group of its own, by the sprite's
+// place in the list, drawn where it is (not slid) in the frame it goes on by more than 500. The game frees a sprite's
+// lists and vertices when it ends one (func_800FDE38_LimboDance: at the minigame's end, each), and those of a copy are
+// its torch's, so us.toml's hook there turns a copy's away (widescreen_limbo_sprite_freed).
 #define LIMBO_TORCHES 3
 #define LIMBO_SPRITE_COPIES (LIMBO_TORCHES * 3)
+#define LIMBO_SPRITE_MAX 32
+#define LIMBO_SPRITE_DL_LENGTH 256
 #define LIMBO_SPRITE_HIDDEN 0x20
 #define LIMBO_SPRITE_WORDS (0x5C / 4)
 
@@ -535,12 +555,29 @@ typedef struct {
     /* 0x44 */ char unk44[0x18];
 } LimboSprite; // sizeof 0x5C
 extern LimboSprite* D_80103298;
+extern s32 D_800FF1FC_LimboDance; // the list's length
+extern s32 D_800FF218_LimboDance; // the form whose display list draws the sprites
+extern s32 D_800FE9B0_LimboDance; // which of its 3 display list buffers the frame builds
+extern f32 D_800FE9B4_LimboDance; // taken for the course's x before its object is there
+
+extern void func_80025EB4(s16, s32, s32);
 
 static s16 limbo_copies[LIMBO_PROPS];
+static f32 limbo_slot_x[LIMBO_PROPS][2];
+static f32 limbo_base_yaw[LIMBO_PROPS];
+static u8 limbo_slot_inited[LIMBO_PROPS];
+static f32 limbo_sprite_prev_x[LIMBO_SPRITE_MAX];
+static u8 limbo_sprite_x_inited[LIMBO_SPRITE_MAX];
+static Gfx limbo_sprite_dl[3][LIMBO_SPRITE_DL_LENGTH];
 static s32 limbo_sprites; // the list's own length, the copies' after it
 
 s32 widescreen_limbo_sprites(s32 length) {
+    s32 i;
+
     limbo_sprites = length & 0xFF;
+    for (i = 0; i < LIMBO_SPRITE_MAX; i++) {
+        limbo_sprite_x_inited[i] = 0;
+    }
     return limbo_sprites + LIMBO_SPRITE_COPIES;
 }
 
@@ -650,64 +687,202 @@ void widescreen_limbo_scenery_copied(omObjData* object) {
         LimboProp* prop = &D_800FF220_LimboDance[i];
 
         limbo_copies[i] = -1;
+        limbo_slot_inited[i] = 0;
+        limbo_base_yaw[i] = prop->model > 0 ? D_800F2B7C[prop->model].unk_34 : 0.0f;
         if (prop->model != 0 && prop->pos.z < 0.0f) {
             limbo_copies[i] = func_80023FC8(prop->model);
+            if (i >= LIMBO_TOAD_FIRST && i <= LIMBO_TOAD_LAST && limbo_copies[i] >= 0) {
+                func_80025EB4(limbo_copies[i], 2, 2);
+            }
         }
     }
 }
 
-static void limbo_sprite_copied(s16 index, s32 place, f32 shift) {
-    LimboSprite* copy = &D_80103298[limbo_sprites + place];
-    u32* to = (u32*) copy;
-    u32* from;
-    s32 i;
-
-    if (index < 0 || index >= limbo_sprites || D_80103298[index].list == -1) {
-        limbo_sprite_hidden(copy);
-        return;
-    }
-    from = (u32*) &D_80103298[index];
-    for (i = 0; i < LIMBO_SPRITE_WORDS; i++) {
-        to[i] = from[i];
-    }
-    copy->pos.x += shift;
+static f32 limbo_abs(f32 v) {
+    return v < 0.0f ? -v : v;
 }
 
-void widescreen_limbo_scenery(void) {
+// Turning an off-screen teleporting form by 180 degrees for 1 tick triggers model_ids.cpp's >75-degree turn check
+// (far == true -> G_EX_COMPONENT_SKIP) without altering scale, visibility, or submodule code.
+static void limbo_form_placed(s16 src_idx, s16 dst_idx, f32 base_yaw, f32 x, s32 jumped) {
+    unk_ovl_2D_struct* src;
+    unk_ovl_2D_struct* dst;
+
+    if (src_idx <= 0 || dst_idx < 0) {
+        return;
+    }
+    src = &D_800F2B7C[src_idx];
+    dst = &D_800F2B7C[dst_idx];
+    if (dst_idx != src_idx) {
+        dst->unk_28 = src->unk_28;
+        dst->unk_2C = src->unk_2C;
+        dst->unk_30 = src->unk_30;
+        dst->unk_38 = src->unk_38;
+        dst->unk_3C = src->unk_3C;
+        dst->unk_40 = src->unk_40;
+        dst->unk_44 = src->unk_44;
+    }
+    dst->unk_24 = x;
+    dst->unk_34 = jumped ? (base_yaw + 180.0f) : base_yaw;
+}
+
+void widescreen_limbo_sprites_placed(void) {
     s32 torch = 0;
     s32 i;
     s32 k;
+    s32 w;
+
+    if (D_800FF220_LimboDance == NULL || D_80103298 == NULL) {
+        return;
+    }
+    for (i = 0; i < LIMBO_PROPS && torch < LIMBO_TORCHES; i++) {
+        LimboProp* prop = &D_800FF220_LimboDance[i];
+
+        if (prop->kind != LIMBO_TORCH) {
+            continue;
+        }
+        for (k = 0; k < 3; k++) {
+            s16 idx = prop->sprite[k];
+            LimboSprite* copy = &D_80103298[limbo_sprites + torch * 3 + k];
+
+            if (limbo_copies[i] < 0 || !limbo_slot_inited[i] || idx < 0 || idx >= limbo_sprites ||
+                D_80103298[idx].list == -1) {
+                limbo_sprite_hidden(copy);
+                continue;
+            }
+            for (w = 0; w < LIMBO_SPRITE_WORDS; w++) {
+                ((u32*)copy)[w] = ((u32*)&D_80103298[idx])[w];
+            }
+            D_80103298[idx].pos.x = limbo_slot_x[i][0];
+            copy->pos.x = limbo_slot_x[i][1];
+        }
+        torch++;
+    }
+}
+
+void widescreen_limbo_sprites_drawn(void) {
+    s32 container = D_800FF218_LimboDance;
+    s32 buf = D_800FE9B0_LimboDance;
+    s32 total = D_800FF1FC_LimboDance;
+    Gfx* src;
+    Gfx* dst;
+    s32 active[LIMBO_SPRITE_MAX];
+    s32 active_count = 0;
+    s32 draw_idx = 0;
+    s32 s;
+
+    if (container <= 0 || buf < 0 || buf >= 3 || total <= 0) {
+        return;
+    }
+    if (D_800F2B7C[container].unk_6C == NULL || D_800F2B7C[container].unk_6C->unk_00 == NULL) {
+        return;
+    }
+    src = (Gfx*)D_800F2B7C[container].unk_6C->unk_00[0];
+    if (src == NULL) {
+        return;
+    }
+    for (s = 0; s < total && s < LIMBO_SPRITE_MAX; s++) {
+        if (D_80103298[s].list != -1 && (D_80103298[s].flags & LIMBO_SPRITE_HIDDEN) == 0) {
+            active[active_count++] = s;
+        }
+    }
+
+    dst = limbo_sprite_dl[buf];
+    gEXEnable(dst++);
+    while (1) {
+        u32 w0 = src->words.w0;
+        u32 w1 = src->words.w1;
+        u8 op = (u8)(w0 >> 24);
+        src++;
+
+        // A sprite's matrix and call take 5 commands here (its group's 2, the two, and the group's end): a list that
+        // would not fit, or has no end, is left the game's own.
+        if (dst + 5 > limbo_sprite_dl[buf] + LIMBO_SPRITE_DL_LENGTH) {
+            return;
+        }
+
+        if (op == 0xDA && draw_idx < active_count) {
+            s32 slot = active[draw_idx++];
+            f32 cur_x = D_80103298[slot].pos.x;
+            s32 jumped = limbo_sprite_x_inited[slot] && (limbo_abs(cur_x - limbo_sprite_prev_x[slot]) > 500.0f);
+            u8 pos_mode = jumped ? G_EX_COMPONENT_SKIP : G_EX_COMPONENT_INTERPOLATE;
+            u8 rot_mode = jumped ? G_EX_COMPONENT_SKIP : G_EX_COMPONENT_AUTO;
+            limbo_sprite_prev_x[slot] = cur_x;
+            limbo_sprite_x_inited[slot] = 1;
+
+            gEXMatrixGroup(dst, LIMBO_SPRITE_GROUP_BASE + (u32)slot, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH,
+                           G_MTX_MODELVIEW, pos_mode, rot_mode, rot_mode, rot_mode, rot_mode,
+                           G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO, G_EX_ORDER_LINEAR, G_EX_EDIT_NONE,
+                           G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO);
+            dst += 2;
+            dst->words.w0 = w0;
+            dst->words.w1 = w1;
+            dst++;
+            if ((src->words.w0 >> 24) == 0xDE) {
+                *dst++ = *src++;
+            }
+            gEXPopMatrixGroup(dst++, G_MTX_MODELVIEW);
+            continue;
+        }
+
+        dst->words.w0 = w0;
+        dst->words.w1 = w1;
+        dst++;
+        if (op == 0xDF) {
+            break;
+        }
+    }
+    D_800F2B7C[container].unk_6C->unk_00[0] = limbo_sprite_dl[buf];
+}
+
+void widescreen_limbo_scenery(void) {
+    f32 center = (limbo_ground != NULL ? limbo_ground->trans.x : D_800FE9B4_LimboDance) + LIMBO_CAMERA_AHEAD;
+    s32 i;
 
     for (i = 0; i < LIMBO_PROPS; i++) {
         LimboProp* prop = &D_800FF220_LimboDance[i];
-        f32 shift = prop->pos.x < Center.x ? LIMBO_RING : -LIMBO_RING;
-        unk_ovl_2D_struct* own;
-        unk_ovl_2D_struct* copy;
+        f32 px = prop->pos.x;
+        f32 other_x;
+        f32 target0;
+        f32 target1;
+        s32 jump0 = 0;
+        s32 jump1 = 0;
 
-        if (prop->kind == LIMBO_TORCH && torch < LIMBO_TORCHES) {
-            for (k = 0; k < 3; k++) {
-                if (limbo_copies[i] < 0) {
-                    limbo_sprite_hidden(&D_80103298[limbo_sprites + torch * 3 + k]);
-                } else {
-                    limbo_sprite_copied(prop->sprite[k], torch * 3 + k, shift);
-                }
-            }
-            torch++;
-        }
+        // Foreground ferns (z > 0) have no widescreen copy; skip RT64 interpolation when they wrap +2100 off-screen.
         if (limbo_copies[i] < 0) {
+            if (prop->model > 0) {
+                if (!limbo_slot_inited[i]) {
+                    limbo_slot_inited[i] = 1;
+                } else {
+                    jump0 = limbo_abs(px - limbo_slot_x[i][0]) > 500.0f;
+                }
+                limbo_slot_x[i][0] = px;
+                limbo_form_placed(prop->model, prop->model, limbo_base_yaw[i], px, jump0);
+            }
             continue;
         }
-        own = &D_800F2B7C[prop->model];
-        copy = &D_800F2B7C[limbo_copies[i]];
-        copy->unk_24 = own->unk_24 + shift;
-        copy->unk_28 = own->unk_28;
-        copy->unk_2C = own->unk_2C;
-        copy->unk_30 = own->unk_30;
-        copy->unk_34 = own->unk_34;
-        copy->unk_38 = own->unk_38;
-        copy->unk_3C = own->unk_3C;
-        copy->unk_40 = own->unk_40;
-        copy->unk_44 = own->unk_44;
+
+        other_x = px < center ? px + LIMBO_RING : px - LIMBO_RING;
+        if (!limbo_slot_inited[i]) {
+            target0 = px;
+            target1 = other_x;
+            limbo_slot_inited[i] = 1;
+        } else if (limbo_abs(px - limbo_slot_x[i][0]) < 100.0f || limbo_abs(other_x - limbo_slot_x[i][1]) < 100.0f) {
+            target0 = px;
+            target1 = other_x;
+            jump0 = limbo_abs(target0 - limbo_slot_x[i][0]) > 500.0f;
+            jump1 = limbo_abs(target1 - limbo_slot_x[i][1]) > 500.0f;
+        } else {
+            target0 = other_x;
+            target1 = px;
+            jump0 = limbo_abs(target0 - limbo_slot_x[i][0]) > 500.0f;
+            jump1 = limbo_abs(target1 - limbo_slot_x[i][1]) > 500.0f;
+        }
+        limbo_slot_x[i][0] = target0;
+        limbo_slot_x[i][1] = target1;
+
+        limbo_form_placed(prop->model, prop->model, limbo_base_yaw[i], target0, jump0);
+        limbo_form_placed(prop->model, limbo_copies[i], limbo_base_yaw[i], target1, jump1);
     }
     limbo_ground_placed();
 }

@@ -1,3 +1,4 @@
 **Fixed:**
 
 - Before a minigame, with Expand on, the players who run in no longer stand piled up in the left part of the picture while the instructions come up. They now wait past the window's left edge and run in from there, as they wait off-screen at 4:3, and they run out past it too ([#271](https://github.com/n64hub/mario-party-recomp/issues/271)).
+- In Limbo Dance in widescreen, the palm trees, ferns, torch flames and Toads at the sides no longer pop up over the middle of the screen for a frame as the course scrolls, and the flames no longer smear across it as the opening camera pulls back. Each prop's copy now keeps its own place in the ring, and one that moves round to the other side is drawn there at once, not slid across the picture in the frames drawn between two of the game's ([#276](https://github.com/n64hub/mario-party-recomp/issues/276)).
