@@ -365,8 +365,12 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     func_8004A950();
     func_80061264(saved);
 
-    // @recomp In a list of the tiles' own, black behind them, to the window's edges.
-    gfx = board_back_begin(game_gfx);
+    // @recomp In a list of the tiles' own, black behind them, to the window's edges. Tiles drawn see-through (the
+    // board ending's, at 0x60 and 0xC0) have no black behind them, only past the map's sides: the game never clears
+    // the frame, so on a console they blend over the frame before's picture and come to their full brightness. Over
+    // black they were as dim as their alpha, and the game's own opaque picture of the stage drawn over them showed as
+    // stair-stepped light blocks in a dark screen.
+    gfx = (D_800C4F7C < 0xFF) ? board_back_begin_blended(game_gfx) : board_back_begin(game_gfx);
     gSPDisplayList((*gfx)++, D_800C4F80);
     gfx_words(gfx, 0xFB000000, 0xFFFFFF00 | D_800C4F7C);
     if (D_800C4F7C < 0xFF) {

@@ -73,7 +73,11 @@ text = "ctx->r2 = 0x005003C0;"
 # and its init, func_80064B70, which forgets them all) and each sprite drawn (func_80068410(gfx, sprite), every path
 # out of it through 0x80069358 with gfx in s5), with its width on the screen: its frame's width (a u16 at 0x4 of its
 # frame, 12 bytes each, from the frames its data at 0x4C points to, by its frame's index at 0x52) by its x scale (a
-# float at 0x14), as func_80068410 reads them; and the box drawn in by one with only the
+# float at 0x14), as func_80068410 reads them, and its height so (a u16 at 0x6 of its frame, by its y scale, a float
+# at 0x18), and its frame's texels (pointed to at 0x0 of its frame, width by height halves of bytes looked at, for a
+# window's one-colour tint), with the sprite groups' table (256 groups' addresses, as the sprite manager's init clears
+# it, each group's members' addresses from 0xC), for a tint's group, the window whose sprites are cut to where it is
+# stretched to (the pause menu's pages); and the box drawn in by one with only the
 # first of its two crop bits (0x10000 of its attributes, a word at 0x20), its left and right an s16 at 0x38 and 0x3C,
 # from which func_80068410 draws its rectangles rather than from its x (Desert Dash's sky, one sprite per player).
 [[patches.hook]]
@@ -94,7 +98,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80068410
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
 
 [[patches.hook]]
 func = "func_80068410"
@@ -266,6 +270,411 @@ func = "func_800F6B14_MinigameInstructions"
 before_vram = 0x800F6E84
 text = "{ void instructions_clouds_beside(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; ctx->r5 = 0xB000B; instructions_clouds_beside(rdram, ctx); }"
 
+# A minigame's instructions screen's players staged and run out past a wider picture's left edge (patches/instructions.c,
+# instructions_offstage_x, says why): in each of the overlay's functions that stage a player at screen x -50 or run
+# one out to it, after the lui and mtc1 that load -50.0 (0xC248) into a float register, that register given the
+# helper's x instead. Each setup's comes into f0, for the player's x; each run-out's start test into f2 and its
+# loop's end into f20, f22 or f24 (func_80108FE4_MinigameInstructions has a third, for its second run).
+[[patches.hook]]
+func = "func_800FFCD0_MinigameInstructions"
+before_vram = 0x800FFE1C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010BF20_MinigameInstructions"
+before_vram = 0x8010C060
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80107F4C_MinigameInstructions"
+before_vram = 0x80108080
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FCC54_MinigameInstructions"
+before_vram = 0x800FCC88
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FCC54_MinigameInstructions"
+before_vram = 0x800FCCB0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80103E48_MinigameInstructions"
+before_vram = 0x80104044
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FA7F8_MinigameInstructions"
+before_vram = 0x800FA988
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010AEA0_MinigameInstructions"
+before_vram = 0x8010B150
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80109F68_MinigameInstructions"
+before_vram = 0x80109FAC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80109F68_MinigameInstructions"
+before_vram = 0x80109FE0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f24.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80102048_MinigameInstructions"
+before_vram = 0x80102270
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010D200_MinigameInstructions"
+before_vram = 0x8010D3F4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FF23C_MinigameInstructions"
+before_vram = 0x800FF344
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FC3B0_MinigameInstructions"
+before_vram = 0x800FC49C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FC3B0_MinigameInstructions"
+before_vram = 0x800FC4C4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010A43C_MinigameInstructions"
+before_vram = 0x8010A570
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80100090_MinigameInstructions"
+before_vram = 0x801000C8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80100090_MinigameInstructions"
+before_vram = 0x801000F8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801040AC_MinigameInstructions"
+before_vram = 0x801041B0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105984_MinigameInstructions"
+before_vram = 0x80105AB0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108280_MinigameInstructions"
+before_vram = 0x80108340
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108280_MinigameInstructions"
+before_vram = 0x80108368
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FF68C_MinigameInstructions"
+before_vram = 0x800FF7C0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FF68C_MinigameInstructions"
+before_vram = 0x800FF7E8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105D08_MinigameInstructions"
+before_vram = 0x80105DBC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105D08_MinigameInstructions"
+before_vram = 0x80105DE4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010A75C_MinigameInstructions"
+before_vram = 0x8010A8D4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FCED0_MinigameInstructions"
+before_vram = 0x800FCFB0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB688_MinigameInstructions"
+before_vram = 0x800FB774
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010DB24_MinigameInstructions"
+before_vram = 0x8010DE54
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010DB24_MinigameInstructions"
+before_vram = 0x8010DE7C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FD954_MinigameInstructions"
+before_vram = 0x800FDA88
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801001D0_MinigameInstructions"
+before_vram = 0x80100444
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80104DF0_MinigameInstructions"
+before_vram = 0x80104F24
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FE924_MinigameInstructions"
+before_vram = 0x800FEAA8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80104688_MinigameInstructions"
+before_vram = 0x801048C8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80104688_MinigameInstructions"
+before_vram = 0x801048F0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FAC2C_MinigameInstructions"
+before_vram = 0x800FAD38
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FAC2C_MinigameInstructions"
+before_vram = 0x800FAD60
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FEE08_MinigameInstructions"
+before_vram = 0x800FEF20
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FEE08_MinigameInstructions"
+before_vram = 0x800FEF50
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f22.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FC9F8_MinigameInstructions"
+before_vram = 0x800FCAF0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FC008_MinigameInstructions"
+before_vram = 0x800FC0EC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80103560_MinigameInstructions"
+before_vram = 0x80103724
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80109BFC_MinigameInstructions"
+before_vram = 0x80109C88
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108FE4_MinigameInstructions"
+before_vram = 0x801091C4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108FE4_MinigameInstructions"
+before_vram = 0x801091EC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108FE4_MinigameInstructions"
+before_vram = 0x8010952C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f24.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010C8CC_MinigameInstructions"
+before_vram = 0x8010CB8C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010C8CC_MinigameInstructions"
+before_vram = 0x8010CBB4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801018BC_MinigameInstructions"
+before_vram = 0x801019D4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801018BC_MinigameInstructions"
+before_vram = 0x801019FC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010ABA4_MinigameInstructions"
+before_vram = 0x8010ACA4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010ABA4_MinigameInstructions"
+before_vram = 0x8010ACCC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010078C_MinigameInstructions"
+before_vram = 0x801008C8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010078C_MinigameInstructions"
+before_vram = 0x801008F0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801075B8_MinigameInstructions"
+before_vram = 0x801076E8
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801075B8_MinigameInstructions"
+before_vram = 0x80107710
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FBA14_MinigameInstructions"
+before_vram = 0x800FBADC
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FBA14_MinigameInstructions"
+before_vram = 0x800FBB04
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80108624_MinigameInstructions"
+before_vram = 0x80108800
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105464_MinigameInstructions"
+before_vram = 0x80105638
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105464_MinigameInstructions"
+before_vram = 0x80105660
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801027CC_MinigameInstructions"
+before_vram = 0x80102954
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801064A4_MinigameInstructions"
+before_vram = 0x80106618
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80102334_MinigameInstructions"
+before_vram = 0x80102440
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80102334_MinigameInstructions"
+before_vram = 0x80102468
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FFA08_MinigameInstructions"
+before_vram = 0x800FFB18
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80106948_MinigameInstructions"
+before_vram = 0x80106A5C
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80106948_MinigameInstructions"
+before_vram = 0x80106A88
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010B7EC_MinigameInstructions"
+before_vram = 0x8010BA40
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010B7EC_MinigameInstructions"
+before_vram = 0x8010BA68
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FD408_MinigameInstructions"
+before_vram = 0x800FD598
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FD408_MinigameInstructions"
+before_vram = 0x800FD5C0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_8010143C_MinigameInstructions"
+before_vram = 0x801015D4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80107088_MinigameInstructions"
+before_vram = 0x801072C4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801060DC_MinigameInstructions"
+before_vram = 0x801062B0
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80100F6C_MinigameInstructions"
+before_vram = 0x801010E4
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FDEA4_MinigameInstructions"
+before_vram = 0x800FDF70
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FDEA4_MinigameInstructions"
+before_vram = 0x800FDF98
+text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+
 # Piranha's Pursuit's ground as wide as the picture (patches/widescreen.c, widescreen_piranhas_ground): its object's
 # frame function, with the object in s3, just before it reads the object's x scale to slide the ground's texture.
 # The slide, the scroll in f4 that it divides, is then zeroed: the ground is moved instead, as the frame function
@@ -293,13 +702,23 @@ func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB030
 text = "{ void widescreen_piranhas_trees(uint8_t*, recomp_context*); ctx->r4 = ctx->r19; widescreen_piranhas_trees(rdram, ctx); }"
 
+# Piranha's Pursuit's backdrop x in a wide picture (patches/widescreen.c, widescreen_piranhas_backdrop_basis):
+# its object's frame function, with x in f2 as the game made it from where its camera is heading; the game's
+# registers are kept around the call.
+[[patches.hook]]
+func = "func_800FAEE8_PiranhasPursuit"
+before_vram = 0x800FB420
+text = "{ void widescreen_piranhas_backdrop_basis(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f2.fl; widescreen_piranhas_backdrop_basis(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f2.fl = x; }"
+
 # Piranha's Pursuit's jungle backdrop carried on smoothly (patches/widescreen.c, widescreen_piranhas_backdrop): its
 # object's frame function, with x in f20 and s1 at the two sprite groups, just before it places them. s1 is then the
-# patch's groups, in the order to draw, and f20 x floored; the game's registers are kept around the call.
+# patch's groups, in the order to draw, and f20 the whole pixel the patch shifts their texels from: x floored, or the
+# pixel after when the part below rounds to four quarters, and never past 0, as x is kept within -320 to 0 and the
+# first picture at 1 would leave the window's left column bare; the game's registers are kept around the call.
 [[patches.hook]]
 func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB4FC
-text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f20.fl; widescreen_piranhas_backdrop(rdram, ctx); gpr order = ctx->r2; *ctx = saved; ctx->r17 = order; float x = ctx->f20.fl; int whole = (int)x; if ((float)whole > x) whole--; ctx->f20.fl = (float)whole; }"
+text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f20.fl; widescreen_piranhas_backdrop(rdram, ctx); gpr order = ctx->r2; *ctx = saved; ctx->r17 = order; float x = ctx->f20.fl; int whole = (int)x; if ((float)whole > x) whole--; if ((int)((x - (float)whole) * 4.0f + 0.5f) == 4) whole++; if (whole > 0) whole = 0; ctx->f20.fl = (float)whole; }"
 
 # Piranha's Pursuit's obstacles shown out to a wide picture's edges (patches/widescreen.c,
 # widescreen_piranhas_obstacle_reach): their frame function, as it compares an obstacle's distance from the scroll (f0)
@@ -308,12 +727,28 @@ text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_c
 func = "func_800FBE00_PiranhasPursuit"
 before_vram = 0x800FC0D4
 text = "{ void widescreen_piranhas_obstacle_reach(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_piranhas_obstacle_reach(rdram, ctx); float reach = ctx->f0.fl; *ctx = saved; ctx->f2.fl = reach; }"
+# Piranha's Pursuit's rain spread out to a wide picture's edges (patches/widescreen.c, widescreen_piranhas_rain_x): its
+# drops' setup and their frame function, as each stores a new drop's x (f0), 1400 wide round 100. The game's registers
+# are kept around the call.
+[[patches.hook]]
+func = "func_800FCABC_PiranhasPursuit"
+before_vram = 0x800FCB74
+text = "{ void widescreen_piranhas_rain_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_piranhas_rain_x(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
+
+[[patches.hook]]
+func = "func_800FCE78_PiranhasPursuit"
+before_vram = 0x800FD01C
+text = "{ void widescreen_piranhas_rain_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_piranhas_rain_x(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
+
+
 
 # Limbo Dance's scenery copied a ring's width away and its course a copy at each end (patches/widescreen.c,
 # widescreen_limbo_scenery): its sprite list's setup, asked for 9 more places as it starts (the length in a0) and with
 # them marked used once it has made them; the setup once it has made the props, as it returns, its object (the
 # course's) in s3; the frame function once its loop has moved those that fell behind;
-# and the end of a sprite, which turns away a copy's (a0, -1 for none) so its torch's lists aren't freed twice.
+# the end of a sprite, which turns away a copy's (a0, -1 for none) so its torch's lists aren't freed twice; and the
+# sprites' draw as it starts, to put the torches' sprites at their places, and once it has built their display list
+# (widescreen_limbo_sprites_placed, widescreen_limbo_sprites_drawn).
 [[patches.hook]]
 func = "func_800FB93C_LimboDance"
 before_vram = 0x800FB93C
@@ -338,6 +773,16 @@ text = "{ void widescreen_limbo_scenery(uint8_t*, recomp_context*); recomp_conte
 func = "func_800FDE38_LimboDance"
 before_vram = 0x800FDE38
 text = "{ void widescreen_limbo_sprite_freed(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprite_freed(rdram, ctx); saved.r4 = ctx->r2; *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FE3CC_LimboDance"
+before_vram = 0x800FE3CC
+text = "{ void widescreen_limbo_sprites_placed(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprites_placed(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FE3CC_LimboDance"
+before_vram = 0x800FE890
+text = "{ void widescreen_limbo_sprites_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_limbo_sprites_drawn(rdram, ctx); *ctx = saved; }"
 
 # Musical Mushroom's floor carried on past its edges with copies of it (patches/widescreen.c, widescreen_musical_floor):
 # its stage object's setup, with the object in s3, once it has made the floor and is about to return.
