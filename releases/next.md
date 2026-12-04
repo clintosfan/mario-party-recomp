@@ -1,5 +1,0 @@
-**Fixed:**
-
-- In Mario's Rainbow Castle's opening, Toad no longer flashes several times his size in the middle of the screen for a frame as the camera leaves his box for the castle's tower. At a display rate above 30 fps, the frame drawn between two of the game's blended his camera with the board's ([#278](https://github.com/n64hub/mario-party-recomp/issues/278)).
-- In Buried Treasure, dark brown dirt no longer flashes over the bare rock between the players. At a display rate above 30 fps, a dirt puff coming up at one player was paired with one fading at another, and slid across the arena in the frames drawn between two of the game's ([#279](https://github.com/n64hub/mario-party-recomp/issues/279)).
-- In Expand (16:9 and wider), the pause menu's dark blue tint now covers the whole window on both Item List and Standings, with no seam down the middle, and the page not shown no longer shows in the sides: Standings' board names at the right, and the coin and the end of an item's name at the left while a page slides in. The page's text stays in the 4:3 middle, in line with its icons ([#270](https://github.com/n64hub/mario-party-recomp/issues/270)).
