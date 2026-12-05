@@ -125,6 +125,11 @@ set(RT64_RDP_DECAL_TOLERANCE ON)
 # Piranha's Pursuit's rain is the line microcode's G_LINE3D, which RT64 leaves out unless RT64_DRAW_LINES is on: drawn
 # as the RSP draws a line, 1.5 pixels wide between its ends' places on the screen, in the frames between too.
 set(RT64_DRAW_LINES ON)
+# A board's cannons, its Toad and its other models are drawn in an RSP task of their own, and RT64 dropped a pass whose
+# triangles all lay past 4:3's sides: in Wario's Battle Canyon the START island's cannon and the one across from it
+# vanished for a few frames as the camera panned away, short of a wide window's edges. RT64_DRAW_PAST_SIDES, on with
+# Emscripten and here too, still draws such a pass.
+set(RT64_DRAW_PAST_SIDES ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
