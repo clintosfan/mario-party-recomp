@@ -8,6 +8,8 @@
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "rt64_extended_gbi.h"
 
+static s32 current_overlay = -1;
+
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
 static s32 widened(unk_Struct00* camera) {
     if (camera_view_split(camera->unkD8.x, camera->unkD8.z)) {
@@ -30,7 +32,8 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     frame->unk64 = camera->unk30.z;
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
-    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
+    s32 is_widened = (current_overlay == 0x0E && index != 0) ? TRUE : widened(camera);
+    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, is_widened);
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 }
 
@@ -111,6 +114,8 @@ void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
     u32 i;
+
+    current_overlay = overlay;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
