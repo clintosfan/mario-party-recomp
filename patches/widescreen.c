@@ -8,6 +8,7 @@
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "rt64_extended_gbi.h"
 
+// The overlay playing, as widescreen_overlay was last told (-1 before the first).
 static s32 current_overlay = -1;
 
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
@@ -31,7 +32,8 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     frame->unk62 = camera->unk30.y;
     frame->unk64 = camera->unk30.z;
 
-    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
+    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. Face Lift's four
+    // quarters (cameras 1 to 4) always take that path, as the list below says.
     s32 is_widened = (current_overlay == 0x0E && index != 0) ? TRUE : widened(camera);
     camera_view_projection(gfx, index, viewport, camera->unk4C, projection, is_widened);
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
@@ -62,6 +64,9 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   4:3, grabbing the point of the face in that player's quarter under it by where the game puts the face on the
 //   console's screen. A quarter widened out to the window's side (CAMERA_VIEW_SPLIT) drew its face that much further
 //   from the screen's middle than the game's hand and grab have it, so a hand over the face drawn took hold of nothing.
+//   With Expand, a quarter held at 4:3 drew its face off its name too, by how far 4:3's projection moved it: so each
+//   quarter's camera (1 to 4) is widened (func_8001D658), its face drawn where the console's screen has it, as in
+//   Original; camera 0, the face in the middle, keeps the default.
 // - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
 //   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
 //   views' 3D.
