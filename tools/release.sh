@@ -21,11 +21,11 @@
 #
 # Windows: Release (CMakeLists.txt makes that a windowed program, with no console), the DLLs beside the exe as the
 # build leaves them (SDL2, dxcompiler, dxil). Release's own flags plus debug info, which doesn't change the code: the
-# .pdb goes to out/ beside the zip and is never published, since it holds the folders of every object and library it
-# was linked from, and with them the builder's account, which no compiler flag reaches. A crash's report
-# (crash-<time>.txt, lib/mario-party-engine/src/crash_report.cpp) gives each frame as a module and an offset into it,
-# and its minidump the same: this release's .pdb names them. Put it beside that release's exe as
-# MarioPartyRecompiled.pdb and look the offsets up, or open the .dmp in a debugger with it. The flags are written -X,
+# .pdb goes to out/ beside the zip, and publish puts it in the release beside it, built with no folder of the machine
+# that built it in it (CMakeLists.txt says how). A crash's report (crash-<time>.txt,
+# lib/mario-party-engine/src/crash_report.cpp) gives each frame as a module and an offset into it, and its minidump the
+# same: this release's .pdb names them. Put it beside that release's exe as MarioPartyRecompiled.pdb and look the
+# offsets up, or open the .dmp in a debugger with it. The flags are written -X,
 # not /X, which Git Bash would turn into a path. It needs the Visual C++ 2015-2022 redistributable (x64). clang-cl, CMake
 # and Ninja are on PATH, and MIPS_CC and MIPS_LD name the MIPS clang and ld.lld that build patches/.
 # Windows builds through ccache when it is on PATH (CMakeLists.txt says how): its cache is the user's, outside the
@@ -43,8 +43,8 @@
 # zip carries SDL2.dll, and is a .tar.gz so the binary stays executable. GTK 3, FreeType and a Vulkan driver are the
 # system's.
 # Either build can come from elsewhere: with WINDOWS_BUILD naming a folder that holds a build of MarioPartyRecompiled
-# from this commit with the flags above and its .pdb (a cross-build, say), windows packs that instead of building, and run inside a
-# container of tools/docker/Dockerfile.linux's image (where there is no Docker), linux builds right there.
+# from this commit with the flags above and its .pdb (a cross-build, say), windows packs that instead of building, and
+# run inside a container of tools/docker/Dockerfile.linux's image (where there is no Docker), linux builds right there.
 # Both hold assets/ (the launcher's), recompcontrollerdb.txt, recomplauncher.json and LICENSE beside the program, which
 # works from its own folder when it is started from another (src/main/main.cpp).
 set -euo pipefail
@@ -109,10 +109,11 @@ windows)
             { grep -E " error|FAILED|undefined" "$build/build.log" | head -20; exit 1; }
     fi
     stage="out/$name-windows-x64"
-    rm -rf "$stage" "$stage.zip" "$stage.pdb"
+    rm -rf "$stage" "$stage.zip" "$stage.pdb" "$stage.pdb.commit"
     mkdir -p "$stage"
     cp "$build"/{MarioPartyRecompiled.exe,SDL2.dll,dxil.dll,dxcompiler.dll} recompcontrollerdb.txt recomplauncher.json LICENSE "$stage"/
     cp "$build/MarioPartyRecompiled.pdb" "$stage.pdb"
+    echo "$commit" > "$stage.pdb.commit"
     cp -r assets "$stage"/
     # CMake's own zip, so packing needs nothing the build doesn't.
     (cd out && cmake -E tar cf "$name-windows-x64.zip" --format=zip "$name-windows-x64")
@@ -195,7 +196,9 @@ publish)
         [ "$(cat "$f.booted" 2> /dev/null)" = "$(sha256sum "$f" | cut -d' ' -f1)" ] ||
             { echo "$f hasn't booted as it is now: run tools/release.sh boot on its OS first" >&2; exit 1; }
     done
-    gh release create "$tag" "${files[@]}" --target "$commit" --title "Mario Party: Recompiled $tag" \
+    pdb="out/$name-windows-x64.pdb"
+    [ "$(cat "$pdb.commit" 2> /dev/null)" = "$commit" ] || { echo "no $pdb from $commit: run tools/release.sh windows" >&2; exit 1; }
+    gh release create "$tag" "${files[@]}" "$pdb" --target "$commit" --title "Mario Party: Recompiled $tag" \
         --notes-file "$notes" "${kind[@]}"
     ;;
 *)
