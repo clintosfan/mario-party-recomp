@@ -1183,3 +1183,35 @@ void widescreen_skate_lava(omObjData* camera) {
 f32 widescreen_skate_goal_reach(void) {
     return 3000.0f * skate_lava_factor();
 }
+
+// Mini-Game Island's top HUD (func_8005608C for portrait/lives, func_80056380 for coins) places its left and right
+// groups at fixed 4:3 x coordinates. Reposition them each frame from their updater loops (func_80055D28, func_80055E08)
+// by how much wider the picture is past 4:3 on each side, capped at 42 (0x2A) so the portrait center stays at x >= 0
+// and its 1px bottom border stays intact, while WORLD remains centered and live aspect-ratio changes work cleanly.
+static s32 widescreen_hud_wider(void) {
+    f32 wider = 120.0f * mp_aspect_ratio() - 160.0f;
+    s32 w;
+
+    if (wider <= 0.01f) {
+        return 0;
+    }
+    w = (s32)(wider + 0.5f);
+    return (w > 42) ? 42 : w;
+}
+
+void widescreen_minigame_island_hud_left(void) {
+    s32 w = widescreen_hud_wider();
+
+    func_80066DC4(*(s16*)0x800D84E0, 0, 0x2A - w, 0x22);
+    func_80066DC4(*(s16*)0x800D84E8, 0, 0x2A - w, 0x22);
+    func_80066DC4(*(s16*)0x800D8504, 0, 0x44 - w, 0x22);
+    func_80066DC4(*(s16*)0x800D84E4, 0, 0x54 - w, 0x22);
+}
+
+void widescreen_minigame_island_hud_right(void) {
+    s32 w = widescreen_hud_wider();
+
+    func_80066DC4(*(s16*)0x800D8560, 0, 0xE2 + w, 0x22);
+    func_80066DC4(*(s16*)0x800D857C, 0, 0xFC + w, 0x22);
+    func_80066DC4(*(s16*)0x800D855C, 0, 0x10C + w, 0x22);
+}
