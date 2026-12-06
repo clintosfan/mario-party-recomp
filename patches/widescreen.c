@@ -1189,8 +1189,13 @@ f32 widescreen_skate_goal_reach(void) {
 // by how much wider the picture is past 4:3 on each side, capped at 42 (0x2A) so the portrait center stays at x >= 0
 // and its 1px bottom border stays intact, while WORLD remains centered and live aspect-ratio changes work cleanly.
 static s32 widescreen_hud_wider(void) {
-    f32 wider = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 wider;
     s32 w;
+
+    if (board_back_4x3()) {
+        return 0;
+    }
+    wider = 120.0f * mp_aspect_ratio() - 160.0f;
 
     if (wider <= 0.01f) {
         return 0;
