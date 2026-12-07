@@ -31,7 +31,10 @@
 // 5x5 tiles through the same code, so a wide window kept black at their sides. With nothing beside the map to draw, a
 // map no wider than the picture is zoomed about the screen's middle until it reaches the window's sides in the scenes
 // widescreen.c names (background_zoomed_to_sides), its shape kept: as much more of its top and bottom is cut off as the
-// window is wider than 4:3.
+// window is wider than 4:3. So is a board's opening scene's, where the order of play is decided: a 320x240 map of
+// scenery behind the players, their panels and the text box, which keep their 4:3 size and place (widescreen.c's
+// widescreen_backdrop_zoomed). It is the background loaded just after the board's own (order_backdrops, below); the
+// board's title card before it, its name across the top, keeps black at its sides.
 
 #include "patches.h"
 #include "PR/os.h"
@@ -358,12 +361,31 @@ static u8* tile_data(s32 j, s32 i) {
 // (background_zoomed_to_sides).
 static s32 zoomed_to_sides;
 
+// The background loaded last, by its index (src/48D90.c's LoadBackgroundIndex).
+extern s32 D_800F6598;
+
+// Each board's opening scene's background, by its index: one past the board's own (DK's Jungle Adventure's 0x00 to
+// Eternal Star's 0x44), seen loaded at each board's start.
+static const u8 order_backdrops[] = { 0x01, 0x08, 0x13, 0x1C, 0x28, 0x30, 0x39, 0x45 };
+
+static s32 order_backdrop(void) {
+    u32 i;
+
+    for (i = 0; i < sizeof(order_backdrops); i++) {
+        if (order_backdrops[i] == D_800F6598) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 void background_zoomed_to_sides(s32 zoomed) {
     zoomed_to_sides = zoomed;
 }
 
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s32 column0, row0, i, j;
+    s32 order;
     f32 scale;
     s16 saved;
     Gfx** gfx;
@@ -404,13 +426,14 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
 
     // @recomp The tiles at their places on the map, moved by the scroll, or zoomed about the screen's middle until the
     // picture reaches the window's sides.
+    // The map's tiles end half a pixel short of the screen's right edge, so it is zoomed a pixel wider than the window.
     scale = 1.0f;
-    if (zoomed_to_sides && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
+    order = (D_800C4F78->unk8 * TILE_WIDTH <= 320) && order_backdrop();
+    if ((zoomed_to_sides || order) && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
         scale = mp_aspect_ratio() * 0.75f;
-        if (scale < 1.0f) {
-            scale = 1.0f;
-        }
+        scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
+    widescreen_backdrop_zoomed(order && (scale > 1.0f));
     board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;
