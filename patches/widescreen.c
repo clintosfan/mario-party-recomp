@@ -1423,6 +1423,84 @@ f32 widescreen_skate_goal_reach(void) {
     return 3000.0f * skate_lava_factor();
 }
 
+// Coin Block Blitz (overlay 0x14)'s stage is one model, its stage object's (file 0x260000, made in
+// func_800F9208_CoinBlockBlitz): the field, 1240 square on y -4, a stone wall along its left side (x -560) and one
+// along its back (z -549), each a single quad 1268 tall, the cliffs down from its front and right edges, and the lower
+// ground at their feet (y -327), a quad in front and one to the right, each 260 to 290 wide. The camera never moves
+// (func_800F6D08_CoinBlockBlitz). At 4:3 the walls' ends and the lower ground's are just past the picture's sides; a
+// wider picture showed black past them, the frame's clear: at the bottom left below the left wall's near end, and at
+// the top right past the back wall's right end, above the lower ground. us.toml's hook calls this once the setup has
+// made the model, and it moves those quads' outer corners out (the walls' tops up, their bottoms down to below the
+// lower ground, the left wall on toward the camera, the back wall and the right lower ground on to the right), far
+// enough to reach a 32:9 picture's edges with some to spare. Each corner's texture coordinates go on at its quad's own
+// rate, so the stones and the grass keep their size and every coordinate already on the screen stays where it was; the
+// textures repeat (64x64, wrapped), and every coordinate stays inside its 16 bits. Nothing the players stand on or touch
+// moves: the walls' new parts are behind the field's back and left edges from the camera, and the lower ground's below
+// it. It is done whatever the window's width, as the stage is made once and the window can be widened while it plays:
+// at 4:3 all of it is off the picture. The model's buffers all hold one copy of its vertices; a corner is moved only
+// where it holds the model's own value, so a second call changes nothing.
+typedef struct {
+    u8 index;
+    s16 from[3];
+    s16 to[3];
+    s16 st[2];
+} StageCorner;
+
+static const StageCorner coin_block_corners[] = {
+    // The left wall, x -560, from z -549 on to 2100 toward the camera, and from y -500 to 1700.
+    { 0, { -560, 1264, -549 }, { -560, 1700, -549 }, { 4086, -1393 } },
+    { 1, { -560, 1264, 688 }, { -560, 1700, 2100 }, { -4664, -1393 } },
+    { 2, { -560, -4, 688 }, { -560, -500, 2100 }, { -4673, 5681 } },
+    { 3, { -560, -4, -549 }, { -560, -500, -549 }, { 4086, 5681 } },
+    // The back wall, z -549, from x -560 on to 2700 to the right, and from y -500 to 1700.
+    { 4, { 680, 1264, -549 }, { 2700, 1700, -549 }, { 10783, -1393 } },
+    { 5, { -560, 1264, -549 }, { -560, 1700, -549 }, { -9, -1393 } },
+    { 6, { -560, -4, -549 }, { -560, -500, -549 }, { 0, 5681 } },
+    { 7, { 680, -4, -549 }, { 2700, -500, -549 }, { 10742, 5681 } },
+    // The lower ground right of the field, y -328, from x 899 on to 2700 to the right.
+    { 13, { 1189, -328, 750 }, { 2700, -328, 750 }, { 4508, 987 } },
+    { 14, { 1190, -329, -570 }, { 2700, -329, -570 }, { 4508, 4089 } },
+};
+
+void widescreen_coin_block_stage(omObjData* stage) {
+    unk2C0C0StructC0* data = D_800F2B7C[stage->model[0]].unk_6C;
+    s32 i;
+    s32 j;
+    u32 c;
+
+    if (data == NULL) {
+        return;
+    }
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (c = 0; c < ARRAY_COUNT(coin_block_corners); c++) {
+            const StageCorner* corner = &coin_block_corners[c];
+            unk2C0C0StructE0* v = &buffer[corner->index];
+
+            if (v->unk_00 != corner->from[0] || v->unk_02 != corner->from[1] || v->unk_04 != corner->from[2]) {
+                continue;
+            }
+            v->unk_00 = corner->to[0];
+            v->unk_02 = corner->to[1];
+            v->unk_04 = corner->to[2];
+            v->unk_08 = corner->st[0];
+            v->unk_0A = corner->st[1];
+        }
+    }
+}
+
 // Mini-Game Island's top HUD (func_8005608C for portrait/lives, func_80056380 for coins) places its left and right
 // groups at fixed 4:3 x coordinates. Reposition them each frame from their updater loops (func_80055D28, func_80055E08)
 // by how much wider the picture is past 4:3 on each side, capped at 42 (0x2A) so the portrait center stays at x >= 0
