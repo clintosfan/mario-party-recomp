@@ -1193,3 +1193,13 @@ void widescreen_skate_lava(omObjData* camera) {
 f32 widescreen_skate_goal_reach(void) {
     return 3000.0f * skate_lava_factor();
 }
+
+// Bowser's Magma Mountain draws the red eruption tint as a centered 8x8 sprite scaled to 39x29 (312x232 px).
+// In widescreen, scale its width with the aspect ratio (plus a small margin so there are no edge seams).
+f32 widescreen_magma_eruption_scale_x(void) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    if (wider <= 1.001f) {
+        return 39.0f;
+    }
+    return 42.0f * wider;
+}

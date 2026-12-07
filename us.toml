@@ -1128,3 +1128,10 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 
 func = "func_8001A7DC"
 before_vram = 0x8001AA00
 text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
+
+# Bowser's Magma Mountain eruption red tint overlay (patches/widescreen.c, widescreen_magma_eruption_scale_x):
+# widen the centered 8x8 sprite's X scale (a2) and bump Y scale (a3) to 31.0f in widescreen to eliminate 4:3 seams.
+[[patches.hook]]
+func = "func_800F79D4_BowsersMagmaMountain"
+before_vram = 0x800F7A78
+text = "{ void widescreen_magma_eruption_scale_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_magma_eruption_scale_x(rdram, ctx); union { float f; uint32_t u; } sx = { ctx->f0.fl }; *ctx = saved; ctx->r6 = S32(sx.u); if (sx.u != 0x421C0000) ctx->r7 = S32(0x41F80000); }"
