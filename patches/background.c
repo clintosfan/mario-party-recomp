@@ -26,6 +26,14 @@
 // src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much as the window shows past 4:3, and
 // all a 4:3 picture showed there is still on screen. A map narrower than the picture keeps its camera in its middle,
 // with black at both sides, and one no wider than 320 is the game's own. Everything else is the game's as it was.
+//
+// Mini-Game Island's screens before and after a minigame (CLEAR!, MISS!) load a 320x240 picture behind them as a map of
+// 5x5 tiles through the same code, so a wide window kept black at their sides, and Chance Time its space, under a 3D
+// stage that reaches the window's sides by itself, and the results screens their standings' backdrop. With nothing
+// beside the map to draw, a
+// map no wider than the picture is zoomed about the screen's middle until it reaches the window's sides in the scenes
+// widescreen.c names (background_zoomed_to_sides), its shape kept: as much more of its top and bottom is cut off as the
+// window is wider than 4:3.
 
 #include "patches.h"
 #include "PR/os.h"
@@ -93,7 +101,6 @@ u32 func_8004A844(u16 arg0);
 u8* func_8004A868(u16 arg0);
 void func_80023728(void*);
 f32 mp_aspect_ratio(void);
-s32 widescreen_current_overlay(void);
 
 // The slots past the game's 40, and their tiles.
 static unk20 extra_slots[SLOTS - GAME_SLOTS];
@@ -349,8 +356,17 @@ static u8* tile_data(s32 j, s32 i) {
     return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->data : NULL;
 }
 
+// Whether the scene's background, a map of the screen's size, is zoomed until it reaches the window's sides
+// (background_zoomed_to_sides).
+static s32 zoomed_to_sides;
+
+void background_zoomed_to_sides(s32 zoomed) {
+    zoomed_to_sides = zoomed;
+}
+
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s32 column0, row0, i, j;
+    f32 scale;
     s16 saved;
     Gfx** gfx;
 
@@ -388,23 +404,17 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
         gfx_words(gfx, 0xE200001C, 0x00552048);
     }
 
-    // @recomp The tiles at their places on the map, moved by the scroll.
-    {
-        s32 map_width = D_800C4F78->unk8 * TILE_WIDTH;
-        f32 left = (f32) left_edge();
-        f32 top = (f32) top_edge();
-        f32 scale = 1.0f;
-        s32 ovl = widescreen_current_overlay();
-        if ((ovl == 0x40 || ovl == 0x64 || ovl == 0x7B || ovl == 0x7C || ovl == 0x80) && map_width <= 320) {
-            f32 aspect = mp_aspect_ratio();
-            if (aspect > (4.0f / 3.0f)) {
-                scale = aspect / (4.0f / 3.0f);
-                left = 160.0f - (160.0f / scale);
-                top = 120.0f - (120.0f / scale);
-            }
+    // @recomp The tiles at their places on the map, moved by the scroll, or zoomed about the screen's middle until the
+    // picture reaches the window's sides.
+    scale = 1.0f;
+    if (zoomed_to_sides && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
+        scale = mp_aspect_ratio() * 0.75f;
+        if (scale < 1.0f) {
+            scale = 1.0f;
         }
-        board_back_view(gfx, left, top, scale, FALSE, map_width);
     }
+    board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
+                    scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;
     row0 = first_row() - TOP_ROWS;
     for (i = 0; i < ROWS; i++) {
