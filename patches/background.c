@@ -32,6 +32,7 @@
 #include "engine/mallocblock.h"
 #include "engine/data.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
+#include "rt64_extended_gbi.h"
 
 #define TILE_WIDTH 64
 #define TILE_HEIGHT 48
@@ -45,6 +46,7 @@
 #define SLOTS 112
 #define SLOT_BYTES 0x1800
 #define EXTRA_IN_FLIGHT 12
+#define MIRROR_GROUP 0x4D50424D
 
 // src/48D90.c's own.
 typedef struct {
@@ -93,6 +95,7 @@ u32 func_8004A844(u16 arg0);
 u8* func_8004A868(u16 arg0);
 void func_80023728(void*);
 f32 mp_aspect_ratio(void);
+void guMtxF2L(float mf[4][4], Mtx* m);
 
 // The slots past the game's 40, and their tiles.
 static unk20 extra_slots[SLOTS - GAME_SLOTS];
@@ -348,6 +351,56 @@ static u8* tile_data(s32 j, s32 i) {
     return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->data : NULL;
 }
 
+// Whether the scene's background, a map of the screen's size, is drawn on past its sides as its mirror image
+// (background_mirrored_sides), and the matrices that mirror it about its left and right sides.
+static s32 mirrored_sides;
+static Mtx mirrors[2];
+static s32 mirrors_width;
+
+void background_mirrored_sides(s32 mirrored) {
+    mirrored_sides = mirrored;
+}
+
+// The tiles again, mirrored about the map's left side and about its right side: a picture of the screen's size that
+// carries on past its sides as its own mirror image, out to a window 4:1 wide, its colours meeting at each side
+// without a step. Each copy in a matrix group of its own, moved with the scroll as the tiles are.
+static void mirrored_copies(Gfx** gfx, s32 column0, s32 row0, s32 map_width) {
+    s32 side, i, j, k, l;
+
+    if (mirrors_width != map_width) {
+        for (side = 0; side < 2; side++) {
+            f32 m[4][4];
+            for (k = 0; k < 4; k++) {
+                for (l = 0; l < 4; l++) {
+                    m[k][l] = (k == l) ? 1.0f : 0.0f;
+                }
+            }
+            // A map x at 2 * edge - x, edge the map's left side (0) or its right (map_width).
+            m[0][0] = -1.0f;
+            m[3][0] = 2.0f * (side * map_width);
+            guMtxF2L(m, &mirrors[side]);
+        }
+        mirrors_width = map_width;
+    }
+    for (side = 0; side < 2; side++) {
+        gEXMatrixGroupDecomposed((*gfx)++, MIRROR_GROUP + side, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_COMPONENT_INTERPOLATE,
+                                 G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_SKIP,
+                                 G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_ORDER_LINEAR,
+                                 G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+        gSPMatrix((*gfx)++, &mirrors[side], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+        for (i = 0; i < ROWS; i++) {
+            for (j = 0; j < COLUMNS; j++) {
+                if (grid[j][i] != NULL) {
+                    board_back_tile(gfx, (column0 + j) * TILE_WIDTH, (row0 + i) * TILE_HEIGHT, grid[j][i]->data,
+                                    tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
+                }
+            }
+        }
+        gSPPopMatrix((*gfx)++, G_MTX_MODELVIEW);
+        gEXPopMatrixGroup((*gfx)++, G_MTX_MODELVIEW);
+    }
+}
+
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s32 column0, row0, i, j;
     s16 saved;
@@ -388,7 +441,8 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     }
 
     // @recomp The tiles at their places on the map, moved by the scroll.
-    board_back_view(gfx, left_edge(), top_edge(), 1.0f, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
+    // A map drawn on past its sides as its mirror image is given no width, so that its picture isn't 4:3.
+    board_back_view(gfx, left_edge(), top_edge(), 1.0f, FALSE, mirrored_sides ? 0 : D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;
     row0 = first_row() - TOP_ROWS;
     for (i = 0; i < ROWS; i++) {
@@ -399,6 +453,9 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
                                 tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
             }
         }
+    }
+    if (mirrored_sides) {
+        mirrored_copies(gfx, column0, row0, D_800C4F78->unk8 * TILE_WIDTH);
     }
     board_back_end(gfx);
     func_8004A530();
