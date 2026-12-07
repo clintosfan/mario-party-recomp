@@ -956,6 +956,42 @@ void widescreen_musical_floor(omObjData* stage) {
     }
 }
 
+// The stone tower of Hot Bob-omb (overlay 0x07, file 0x190000), Bash 'n' Cash (0x10, the same file) and Grab Bag (0x1C,
+// file 0x2F000C, the same tower's shape) is an octagon 732 from its middle to each corner, with a floor and walls 3500
+// high on its five far sides only, from 112.5 degrees left of straight back to 112.5 right. The camera stands outside the
+// octagon on its near side (Hot Bob-omb's at (193, 1093, 1069) about a tower at z -100, almost in the plane of the
+// missing near left side), so a picture wider than 4:3 looks past the ends of the side walls and the floor's near
+// edges, at the frame's clear: at 16:9, 44% of the band left of 4:3 in Hot Bob-omb, and about a fifth of each side's in
+// Bash 'n' Cash. No wall can go on round the near sides, which the camera sees edge on or from behind, so a copy of the
+// whole tower is laid under it, as much wider in x and in z as the window is wider than 4:3, and a little more
+// (TOWER_SPARE): its walls are further out than the tower's, behind them where both are seen, and its floor lower,
+// under it, so that the game's tower is drawn as before and the copy only past its walls' ends and its floor's edges.
+// Stretching the tower itself would have moved its walls away from Bowser's door (a model apart) and widened the bricks
+// inside 4:3. The copy's scale is the window's when the minigame starts. us.toml's hooks call this at the end of each
+// one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It takes one of
+// the game's 128 forms.
+#define TOWER_SPARE 1.1f
+#define TOWER_BELOW 4.0f
+
+void widescreen_tower(omObjData* room, s32 slot) {
+    f32 times = mp_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
+    s16 copy;
+
+    if (times <= TOWER_SPARE) {
+        return;
+    }
+    copy = func_80023FC8(room->model[slot]);
+    if (copy < 0) {
+        return;
+    }
+    D_800F2B7C[copy].unk_24 = room->trans.x;
+    D_800F2B7C[copy].unk_28 = room->trans.y - TOWER_BELOW;
+    D_800F2B7C[copy].unk_2C = room->trans.z;
+    D_800F2B7C[copy].unk_3C = times;
+    D_800F2B7C[copy].unk_40 = 1.0f;
+    D_800F2B7C[copy].unk_44 = times;
+}
+
 // The seas and fields of short_scenes that are widened in x as they are made, so that they reach a wide window's edges
 // (board_back_stage_widened, which moves the scene's widest out with them): a sea or a field with nothing standing at
 // its edges, which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, and
