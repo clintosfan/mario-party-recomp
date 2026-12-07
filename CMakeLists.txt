@@ -130,6 +130,11 @@ set(RT64_INTERPOLATE_RECT_SCROLLS ON)
 # depth's slope where RT64 passes 1: Coin Block Blitz puts its ? blocks' square shadows a little above the ground, 1.1
 # to 4 times its slope, and RT64 drew none of them but half of one.
 set(RT64_RDP_DECAL_TOLERANCE ON)
+# The game draws a 320x240 framebuffer in its heap as it starts, and later decodes other pictures into that memory.
+# Without render to RAM, RT64 kept that framebuffer and drew a texture loaded from its RAM from its old picture: after
+# about 40 minutes of a board, the rules screen's minigame preview landed there and was drawn black, or only its top
+# rows. RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS drops a framebuffer once the CPU has changed a quarter of its bytes.
+set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
 # Piranha's Pursuit's rain is the line microcode's G_LINE3D, which RT64 leaves out unless RT64_DRAW_LINES is on: drawn
 # as the RSP draws a line, 1.5 pixels wide between its ends' places on the screen, in the frames between too.
 set(RT64_DRAW_LINES ON)

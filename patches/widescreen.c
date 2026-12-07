@@ -41,9 +41,16 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
 
 RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     unk_Struct00* camera = &D_800C3110[index];
+    s32 bottom = camera->unkD8.w;
+
+    // @recomp Some scenes (e.g. Tightrope Treachery) set the full-screen scissor bottom to 239 instead of 240,
+    // leaving a thin clear-color strip along the bottom edge.
+    if (bottom == 239) {
+        bottom = 240;
+    }
 
     // @recomp The whole screen, or the border, to the window's edges, and a split screen's piece to the window's side.
-    camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
+    camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, bottom);
 }
 
 // The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls
@@ -115,9 +122,15 @@ static const ShortScene short_scenes[] = {
 //   feet are at the border's bottom edge, so under them the window showed the columns' lower ends.
 static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 
+// The scenes whose background, a map of the screen's size, is zoomed until it reaches a wide window's sides
+// (background.c's background_zoomed_to_sides): Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before
+// and after a minigame (CLEAR!, MISS!) draw a 320x240 picture behind them, which kept black at the window's sides.
+static const u8 overlays_zoomed_to_sides[] = { 0x71, 0x72, 0x77, 0x78, 0x7D };
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
+    s32 zoomed;
     u32 i;
 
     current_overlay = overlay;
@@ -133,6 +146,13 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     board_back_scene_widest(widest);
+    zoomed = FALSE;
+    for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
+        if (overlays_zoomed_to_sides[i] == overlay) {
+            zoomed = TRUE;
+        }
+    }
+    background_zoomed_to_sides(zoomed);
     border_bottom = FALSE;
     for (i = 0; i < sizeof(overlays_border_bottom); i++) {
         if (overlays_border_bottom[i] == overlay) {
