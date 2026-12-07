@@ -131,7 +131,7 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     board_back_scene_widest(widest);
-    background_mirrored_sides(overlay == 0x01);
+    background_zoomed_to_sides(overlay == 0x01);
     border_bottom = FALSE;
     for (i = 0; i < sizeof(overlays_border_bottom); i++) {
         if (overlays_border_bottom[i] == overlay) {
