@@ -56,8 +56,6 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls
 // widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
 // board_back_scene_widest, at 4:3), and the camera's view and the HUD stay inside 4:3.
-// - 0x01, Chance Time: its backdrop, the sky and the sand, is a 2D picture of the screen's size, and its camera's
-//   scissor (0, 0, 319, 239) would otherwise be widened as the whole screen's, its 3D out over the black beside it.
 // - 0x03, Buried Treasure: its dirt is a 2D picture of the screen's size (sprite 0x150001, drawn by
 //   func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
 //   (func_800F92D4_BuriedTreasure), the players kept inside 4:3 (func_800F8C84_BuriedTreasure). Stretched over a wide
@@ -82,7 +80,7 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
 //   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
 //   the window is.
-static const u8 overlays_4x3[] = { 0x01, 0x03, 0x04, 0x0E, 0x21, 0x30, 0x66, 0x67, 0x81 };
+static const u8 overlays_4x3[] = { 0x03, 0x04, 0x0E, 0x21, 0x30, 0x66, 0x67, 0x81 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage, floor or sea ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one
@@ -123,9 +121,12 @@ static const ShortScene short_scenes[] = {
 static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 
 // The scenes whose background, a map of the screen's size, is zoomed until it reaches a wide window's sides
-// (background.c's background_zoomed_to_sides): Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before
-// and after a minigame (CLEAR!, MISS!) draw a 320x240 picture behind them, which kept black at the window's sides.
-static const u8 overlays_zoomed_to_sides[] = { 0x71, 0x72, 0x77, 0x78, 0x7D };
+// (background.c's background_zoomed_to_sides):
+// - 0x01, Chance Time: its backdrop, a 320x240 picture of space, is behind a 3D stage that reaches the window's sides
+//   by itself.
+// - Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before and after a minigame (CLEAR!, MISS!) draw a
+//   320x240 picture behind them, which kept black at the window's sides.
+static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x71, 0x72, 0x77, 0x78, 0x7D };
 
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
