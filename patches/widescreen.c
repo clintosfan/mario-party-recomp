@@ -202,8 +202,9 @@ f32 mp_aspect_ratio(void);
 // pixels across: it ended at 4:3's edges, and a wide window showed black past them, beside the faces' quarters drawn
 // out to its sides (CAMERA_VIEW_SPLIT). What it adds to the game's display list (after the list it calls first, which
 // sets the drawing up) is copied into a list of its own, and that is drawn again a screen's width to each side, as
-// many times as the window needs, from the window's centre (gEXSetRectAlign) under a scissor of the whole window.
-// Two lists, one for each frame the renderer may still be reading. The rest is the game's own function.
+// many times as the window needs, from the window's centre (gEXSetRectAlign) under a scissor of the whole window,
+// also placed from its centre. Two lists, one for each frame the renderer may still be reading. The rest is the game's
+// own function.
 #define FACE_LIFT_GFX (*(Gfx**)0x800F37DC)
 #define FACE_LIFT_BACKDROP_MOST 400
 
@@ -240,7 +241,9 @@ static void face_lift_backdrop_wide(Gfx* start) {
 
     gEXEnable(end++);
     gEXPushScissor(end++);
-    gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, 240);
+    // Placed from the centre: one aligned to the window's edges still cut the copies off at 4:3's.
+    gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -320 * 4 - 160, 0, 320 * 4 + 160,
+                  240);
     for (times = 1; (times - 1) * 320.0f < past; times++) {
         gEXSetRectAlign(end++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 - 320 * times) * 4, 0,
                         (-160 - 320 * times) * 4, 0);
