@@ -8,6 +8,9 @@
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "rt64_extended_gbi.h"
 
+// The overlay playing, as widescreen_overlay was last told (-1 before the first).
+static s32 current_overlay = -1;
+
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
 static s32 widened(unk_Struct00* camera) {
     if (camera_view_split(camera->unkD8.x, camera->unkD8.z)) {
@@ -29,8 +32,10 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     frame->unk62 = camera->unk30.y;
     frame->unk64 = camera->unk30.z;
 
-    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
-    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
+    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. Face Lift's four
+    // quarters (cameras 1 to 4) always take that path, as the list below says.
+    s32 is_widened = (current_overlay == 0x0E && index != 0) ? TRUE : widened(camera);
+    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, is_widened);
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 }
 
@@ -59,6 +64,9 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   4:3, grabbing the point of the face in that player's quarter under it by where the game puts the face on the
 //   console's screen. A quarter widened out to the window's side (CAMERA_VIEW_SPLIT) drew its face that much further
 //   from the screen's middle than the game's hand and grab have it, so a hand over the face drawn took hold of nothing.
+//   With Expand, a quarter held at 4:3 drew its face off its name too, by how far 4:3's projection moved it: so each
+//   quarter's camera (1 to 4) is widened (func_8001D658), its face drawn where the console's screen has it, as in
+//   Original; camera 0, the face in the middle, keeps the default.
 // - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
 //   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
 //   views' 3D.
@@ -111,6 +119,8 @@ void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
     u32 i;
+
+    current_overlay = overlay;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -1218,4 +1228,51 @@ void widescreen_skate_lava(omObjData* camera) {
 // 16:9), and the game's own 3000 at 4:3.
 f32 widescreen_skate_goal_reach(void) {
     return 3000.0f * skate_lava_factor();
+}
+
+// Mini-Game Island's top HUD (func_8005608C for portrait/lives, func_80056380 for coins) places its left and right
+// groups at fixed 4:3 x coordinates. Reposition them each frame from their updater loops (func_80055D28, func_80055E08)
+// by how much wider the picture is past 4:3 on each side, capped at 42 (0x2A) so the portrait center stays at x >= 0
+// and its 1px bottom border stays intact, while WORLD remains centered and live aspect-ratio changes work cleanly.
+static s32 widescreen_hud_wider(void) {
+    f32 wider;
+    s32 w;
+
+    if (board_back_4x3()) {
+        return 0;
+    }
+    wider = 120.0f * mp_aspect_ratio() - 160.0f;
+
+    if (wider <= 0.01f) {
+        return 0;
+    }
+    w = (s32)(wider + 0.5f);
+    return (w > 42) ? 42 : w;
+}
+
+void widescreen_minigame_island_hud_left(void) {
+    s32 w = widescreen_hud_wider();
+
+    func_80066DC4(*(s16*)0x800D84E0, 0, 0x2A - w, 0x22);
+    func_80066DC4(*(s16*)0x800D84E8, 0, 0x2A - w, 0x22);
+    func_80066DC4(*(s16*)0x800D8504, 0, 0x44 - w, 0x22);
+    func_80066DC4(*(s16*)0x800D84E4, 0, 0x54 - w, 0x22);
+}
+
+void widescreen_minigame_island_hud_right(void) {
+    s32 w = widescreen_hud_wider();
+
+    func_80066DC4(*(s16*)0x800D8560, 0, 0xE2 + w, 0x22);
+    func_80066DC4(*(s16*)0x800D857C, 0, 0xFC + w, 0x22);
+    func_80066DC4(*(s16*)0x800D855C, 0, 0x10C + w, 0x22);
+}
+
+// Bowser's Magma Mountain draws the red eruption tint as a centered 8x8 sprite scaled to 39x29 (312x232 px).
+// In widescreen, scale its width with the aspect ratio (plus a small margin so there are no edge seams).
+f32 widescreen_magma_eruption_scale_x(void) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    if (wider <= 1.001f) {
+        return 39.0f;
+    }
+    return 42.0f * wider;
 }
