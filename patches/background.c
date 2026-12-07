@@ -93,6 +93,7 @@ u32 func_8004A844(u16 arg0);
 u8* func_8004A868(u16 arg0);
 void func_80023728(void*);
 f32 mp_aspect_ratio(void);
+s32 widescreen_current_overlay(void);
 
 // The slots past the game's 40, and their tiles.
 static unk20 extra_slots[SLOTS - GAME_SLOTS];
@@ -388,7 +389,22 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     }
 
     // @recomp The tiles at their places on the map, moved by the scroll.
-    board_back_view(gfx, left_edge(), top_edge(), 1.0f, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
+    {
+        s32 map_width = D_800C4F78->unk8 * TILE_WIDTH;
+        f32 left = (f32) left_edge();
+        f32 top = (f32) top_edge();
+        f32 scale = 1.0f;
+        s32 ovl = widescreen_current_overlay();
+        if ((ovl == 0x40 || ovl == 0x64 || ovl == 0x7B || ovl == 0x7C || ovl == 0x80) && map_width <= 320) {
+            f32 aspect = mp_aspect_ratio();
+            if (aspect > (4.0f / 3.0f)) {
+                scale = aspect / (4.0f / 3.0f);
+                left = 160.0f - (160.0f / scale);
+                top = 120.0f - (120.0f / scale);
+            }
+        }
+        board_back_view(gfx, left, top, scale, FALSE, map_width);
+    }
     column0 = first_column() - LEFT_COLUMNS;
     row0 = first_row() - TOP_ROWS;
     for (i = 0; i < ROWS; i++) {
