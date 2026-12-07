@@ -115,16 +115,15 @@ static const ShortScene short_scenes[] = {
 //   feet are at the border's bottom edge, so under them the window showed the columns' lower ends.
 static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 
-static s32 active_overlay = -1;
-
-s32 widescreen_current_overlay(void) {
-    return active_overlay;
-}
+// The scenes whose background, a map of the screen's size, is zoomed until it reaches a wide window's sides
+// (background.c's background_zoomed_to_sides): Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before
+// and after a minigame (CLEAR!, MISS!) draw a 320x240 picture behind them, which kept black at the window's sides.
+static const u8 overlays_zoomed_to_sides[] = { 0x71, 0x72, 0x77, 0x78, 0x7D };
 
 void widescreen_overlay(s32 overlay) {
-    active_overlay = overlay;
     f32 widest = 0.0f;
     s32 border_bottom;
+    s32 zoomed;
     u32 i;
 
     current_overlay = overlay;
@@ -140,6 +139,13 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     board_back_scene_widest(widest);
+    zoomed = FALSE;
+    for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
+        if (overlays_zoomed_to_sides[i] == overlay) {
+            zoomed = TRUE;
+        }
+    }
+    background_zoomed_to_sides(zoomed);
     border_bottom = FALSE;
     for (i = 0; i < sizeof(overlays_border_bottom); i++) {
         if (overlays_border_bottom[i] == overlay) {
