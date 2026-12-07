@@ -11,7 +11,7 @@
 // The overlay playing, as widescreen_overlay was last told (-1 before the first).
 static s32 current_overlay = -1;
 
-// The end credits' starfield's columns past 4:3 (widescreen_credits_stars, below), their sprite group, -1 for none.
+// The end credits' starfield's sprite group, drawn again past 4:3 (widescreen_credits_stars, below), -1 for none.
 static s16 credits_stars = -1;
 
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
@@ -1265,35 +1265,58 @@ f32 widescreen_magma_eruption_scale_x(void) {
     return 42.0f * wider;
 }
 
-// The end credits' starfield (overlay 0x63, StaffScene), behind the staff's names and the characters on their stars
-// once the opening zoom over the village is done: func_800F6F00_StaffScene draws it as a grid of six sprites of one
-// picture, 160 by 128, that repeats edge to edge, two across at x 80 and 240 and three down at y -64, 64 and 192 (each
-// sprite at its middle), so it covers the screen from 0 to 320 and nothing past. Nothing else is drawn there, so a
-// wider window showed in its sides whatever the frames before had left, the characters and the names smeared across
-// them as they moved. us.toml's hook calls this once the game has made its grid, with its picture:
-// two more columns of the picture each side of it, as the game sets its own, out to x -320 and 640, as wide as a 32:9
-// window. The engine draws a sprite that reaches past 4:3 where the game puts it, out in the window's side
-// (lib/mario-party-engine/src/hud.cpp); at 4:3 these are off the screen. The other hook kills them with the game's.
-#define CREDITS_STARS_COLUMNS 4
-#define CREDITS_STARS_ROWS 3
+// The end credits' starfield (overlay 0x63, StaffScene), behind the staff's names and the characters on their stars:
+// func_800F6F00_StaffScene makes it as a group of six sprites of one picture, 160 by 128, that repeats edge to edge,
+// two across and three down, so it covers 320 across, the screen from 0 to 320 once it is in place, and nothing past.
+// Nothing else is drawn there, so a wider window showed in its sides whatever the frames before had left, the
+// characters and the names smeared across them as they moved. The game's heap has no room left there for a group of
+// more of them (func_80064EF4 gives -1), so each of the six is drawn twice more where the game draws it, once 320 to
+// its left and once 320 to its right, the grid three times as wide, out to x -320 and 640 (a 32:9 window's edges):
+// us.toml's hooks give its group as the game makes it, take it back where the game kills it as the credits end, and
+// call widescreen_credits_stars_drawn after the sprite manager's loop (func_8006677C) draws each sprite. The engine
+// draws a sprite that reaches past 4:3 where the game puts it, out in the window's side
+// (lib/mario-party-engine/src/hud.cpp); at 4:3 these copies are off the screen.
+#define CREDITS_STARS_SPAN 320
 
-void widescreen_credits_stars(s16 picture) {
-    static const s16 columns[CREDITS_STARS_COLUMNS] = { -240, -80, 400, 560 };
-    s16 i;
+// The game's draw of one sprite into the display list gfx points to.
+extern void func_80068410(Gfx** gfx, void* sprite);
 
-    credits_stars = func_80064EF4(CREDITS_STARS_COLUMNS * CREDITS_STARS_ROWS, 0);
-    for (i = 0; i < CREDITS_STARS_COLUMNS * CREDITS_STARS_ROWS; i++) {
-        func_80067208(credits_stars, i, picture, 0);
-        func_800672B0(credits_stars, i, 0);
-        func_800674BC(credits_stars, i, 0x5000);
-        func_80067384(credits_stars, i, 0xFFFF);
-        func_80066DC4(credits_stars, i, columns[i % CREDITS_STARS_COLUMNS], -64 + 128 * (i / CREDITS_STARS_COLUMNS));
-    }
+void widescreen_credits_stars(s16 group) {
+    credits_stars = group;
 }
 
 void widescreen_credits_stars_killed(void) {
-    if (credits_stars >= 0) {
-        func_80064D38(credits_stars);
-        credits_stars = -1;
+    credits_stars = -1;
+}
+
+void widescreen_credits_stars_drawn(Gfx** gfx, u8* sprite) {
+    u8* group;
+    s16* x;
+    s16 at;
+    s16 i;
+
+    if (credits_stars < 0) {
+        return;
     }
+    // The sprite manager's groups (0x800EE330): each one's count an s16 at 0xA, its sprites from 0xC.
+    group = ((u8**)0x800EE330)[credits_stars];
+    if (group == NULL) {
+        return;
+    }
+    for (i = 0; i < *(s16*)(group + 0xA); i++) {
+        if (((u8**)(group + 0xC))[i] == sprite) {
+            break;
+        }
+    }
+    if (i == *(s16*)(group + 0xA)) {
+        return;
+    }
+    // Its x, where the sprite manager put it for this frame (an s16 at 0x4), put back after.
+    x = (s16*)(sprite + 0x4);
+    at = *x;
+    *x = at - CREDITS_STARS_SPAN;
+    func_80068410(gfx, sprite);
+    *x = at + CREDITS_STARS_SPAN;
+    func_80068410(gfx, sprite);
+    *x = at;
 }

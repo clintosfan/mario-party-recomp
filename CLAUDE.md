@@ -104,7 +104,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   as they do in a scene the game draws at 4:3 (Chance Time, Buried Treasure, Treasure Divers, Face Lift, Tipsy Tourney, Deep Sea
   Divers, the boot logos, the title: `patches/widescreen.c`'s list). A minigame whose 3D ends short of a wide window's edges (Mario
   Bandstand's stage, Hammer Drop's sea) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
-  black bars only past that.
+  black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
+  more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the
+  window's sides there and the characters and names smeared across them.
 - **The survey.** `patches/survey.c`, `src/game/survey.cpp` and `tools/survey.js` let a plan send the game to any
   overlay (a board, a minigame, a menu) the way the game goes there, for the shader list and the plays
   (`docs/web.md`). Overlay indices are the decomp's (`lib/marioparty/src/overlays`).
