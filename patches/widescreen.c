@@ -8,9 +8,6 @@
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "rt64_extended_gbi.h"
 
-// The overlay playing, as widescreen_overlay was last told (-1 before the first).
-static s32 current_overlay = -1;
-
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
 static s32 widened(unk_Struct00* camera) {
     if (camera_view_split(camera->unkD8.x, camera->unkD8.z)) {
@@ -32,10 +29,8 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     frame->unk62 = camera->unk30.y;
     frame->unk64 = camera->unk30.z;
 
-    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. Face Lift's four
-    // quarters (cameras 1 to 4) always take that path, as the list below says.
-    s32 is_widened = (current_overlay == 0x0E && index != 0) ? TRUE : widened(camera);
-    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, is_widened);
+    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
+    camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 }
 
@@ -59,13 +54,6 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   screen's size, and the sea the players swim in, its surface, the sand and the rocks, is 3D that ends at 4:3's
 //   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its
 //   horizon and reef no longer meeting the 3D's.
-// - 0x0E, Face Lift: its backdrop ends at 4:3's edges, and each player's hand is a 2D sprite the game moves inside
-//   4:3, grabbing the point of the face in that player's quarter under it by where the game puts the face on the
-//   console's screen. A quarter widened out to the window's side (CAMERA_VIEW_SPLIT) drew its face that much further
-//   from the screen's middle than the game's hand and grab have it, so a hand over the face drawn took hold of nothing.
-//   With Expand, a quarter held at 4:3 drew its face off its name too, by how far 4:3's projection moved it: so each
-//   quarter's camera (1 to 4) is widened (func_8001D658), its face drawn where the console's screen has it, as in
-//   Original; camera 0, the face in the middle, keeps the default.
 // - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
 //   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
 //   views' 3D.
@@ -74,7 +62,7 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
 //   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
 //   the window is.
-static const u8 overlays_4x3[] = { 0x03, 0x04, 0x0E, 0x21, 0x30, 0x66, 0x67, 0x81 };
+static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage, floor or sea ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one
@@ -83,6 +71,8 @@ static const u8 overlays_4x3[] = { 0x03, 0x04, 0x0E, 0x21, 0x30, 0x66, 0x67, 0x8
 // stage's edges. A floor seen in perspective is narrowest at its far edge, and the widest is that edge's. Three seas
 // are widened past theirs once each is made (widen_object and widen_model, below).
 // - 0x0C, Pedal Power: the back wall, off the middle, ends at 1.8 on its right.
+// - 0x0E, Face Lift: its barbed wire's copies' own frames and uprights, a wire's width out from the middle, 2.6
+//   (widescreen_face_lift_wire, below).
 // - 0x11, Bowl Over: the lane in the lower view ends at 3.1.
 // - 0x12, Ground Pound: the hill's top edge, 2.05.
 // - 0x17, Box Mountain Mayhem: the floor's near corners, 1.85.
@@ -101,8 +91,9 @@ typedef struct {
 } ShortScene;
 
 static const ShortScene short_scenes[] = {
-    { 0x0C, 1.8f },  { 0x11, 3.1f },  { 0x12, 2.05f }, { 0x17, 1.85f }, { 0x1A, 1.55f }, { 0x1B, 1.65f }, { 0x1C, 2.65f },
-    { 0x1E, 1.6f },  { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f }, { 0x2A, 1.7f },
+    { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f }, { 0x12, 2.05f }, { 0x17, 1.85f }, { 0x1A, 1.55f },
+    { 0x1B, 1.65f }, { 0x1C, 2.65f }, { 0x1E, 1.6f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f },
+    { 0x26, 1.55f }, { 0x2A, 1.7f },
 };
 
 // The scenes whose 3D in the screen's bottom lines shows what a TV's overscan hid, by their overlay: the engine cuts
@@ -125,13 +116,13 @@ static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 //   (at the end), and 0x7C (UnknownResultsScreen).
 static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x77, 0x78, 0x7B, 0x7C, 0x7D, 0x80 };
 
+static void face_lift_wire_forgotten(void);
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
     s32 zoomed;
     u32 i;
-
-    current_overlay = overlay;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -144,6 +135,7 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     board_back_scene_widest(widest);
+    face_lift_wire_forgotten();
     zoomed = FALSE;
     for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
         if (overlays_zoomed_to_sides[i] == overlay) {
@@ -204,6 +196,185 @@ RECOMP_PATCH void func_800F9700_BuriedTreasure(Gfx* arg0) {
 }
 
 f32 mp_aspect_ratio(void);
+
+// Face Lift's backdrop (overlay 0x0E), its object's frame function. The backdrop (func_800F9BC8_FaceLift) is a sprite
+// of 80x60 drawn as 6 strips of 80x10, each 4 times down and 4 times across the screen, so it repeats every 320
+// pixels across: it ended at 4:3's edges, and a wide window showed black past them, beside the faces' quarters drawn
+// out to its sides (CAMERA_VIEW_SPLIT). What it adds to the game's display list (after the list it calls first, which
+// sets the drawing up) is copied into a list of its own, and that is drawn again a screen's width to each side, as
+// many times as the window needs, from the window's centre (gEXSetRectAlign) under a scissor of the whole window,
+// also placed from its centre. Two lists, one for each frame the renderer may still be reading. The rest is the game's
+// own function.
+#define FACE_LIFT_GFX (*(Gfx**)0x800F37DC)
+#define FACE_LIFT_BACKDROP_MOST 400
+
+static Gfx face_lift_backdrop[2][FACE_LIFT_BACKDROP_MOST + 1];
+static s32 face_lift_backdrop_list;
+
+void func_80079078(s16);
+void func_800F9BC8_FaceLift(void);
+
+static void face_lift_backdrop_wide(Gfx* start) {
+    Gfx* end = FACE_LIFT_GFX;
+    Gfx* list = face_lift_backdrop[face_lift_backdrop_list];
+    f32 wide = mp_aspect_ratio();
+    f32 widest = board_back_widest();
+    f32 past;
+    s32 reach;
+    s32 count;
+    s32 i;
+    s32 times;
+
+    // As wide as the window, or as the scene's widest where that is narrower. The scissor reaches the whole pixel past
+    // that (cut off at the one before, a column of black showed at each of a 21:9 window's edges), and two more at a
+    // window's edges, past which nothing shows.
+    if ((widest > 4.0f / 3.0f) && (widest < wide)) {
+        wide = widest;
+        reach = 0;
+    } else {
+        reach = 2;
+    }
+    past = 120.0f * wide - 160.0f;
+    if (past < 1.0f) {
+        return;
+    }
+    reach += 160 + (s32)(past + 0.999f);
+    // The list the backdrop calls first sets the drawing up, and it still holds: the copy starts after it.
+    if ((start < end) && ((start->words.w0 >> 24) == G_DL)) {
+        start++;
+    }
+    count = end - start;
+    if ((count <= 0) || (count > FACE_LIFT_BACKDROP_MOST)) {
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        list[i] = start[i];
+    }
+    gSPEndDisplayList(&list[count]);
+    face_lift_backdrop_list ^= 1;
+
+    gEXEnable(end++);
+    gEXPushScissor(end++);
+    // Placed from the centre: one aligned to the window's edges still cut the copies off at 4:3's.
+    gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -reach, 0, reach, 240);
+    // Each rectangle's right edge a pixel further: RT64 left a column of the window's black at 4:3's left edge between
+    // the left copy and the game's own. The pixel more is under the rectangle drawn next, or the game's own backdrop.
+    for (times = 1; (times - 1) * 320.0f < past; times++) {
+        gEXSetRectAlign(end++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 - 320 * times) * 4, 0,
+                        (-160 - 320 * times + 1) * 4, 0);
+        gSPDisplayList(end++, list);
+        gEXSetRectAlign(end++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 + 320 * times) * 4, 0,
+                        (-160 + 320 * times + 1) * 4, 0);
+        gSPDisplayList(end++, list);
+    }
+    gEXSetRectAlign(end++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gEXPopScissor(end++);
+    FACE_LIFT_GFX = end;
+}
+
+// Face Lift's barbed wire, a cross between the four quarters with a frame round the middle's face, is one model (form
+// 0x200003, made in func_800F8DC8_FaceLift at 3.8 times its size). Its arms end a little past 4:3's sides, so in a wide
+// window they stopped short of the quarters drawn out to its edges. A copy of it lies against each end of its arms,
+// placed each frame where the wire is plus or minus its width, and hidden and shown with it, drawn by the wire's camera
+// alone (unk_02, which func_80025F10 sets), so its arms go on through the copies' arms. The wire's vertices are one
+// piece of it, 149 pixels across a picture 823 high, drawn 8 times across (its arms 600 from the middle), so its
+// width is 8 of its vertices' x from end to end, times its x scale. A copy's own frame and upright are a wire's width
+// out from the middle, past a window's side up to about 2.6:1 (Face Lift's widest in short_scenes, above). us.toml's
+// hook calls widescreen_face_lift_wire once the wire is made; widescreen_overlay forgets it as each scene loads. They
+// take 2 more of the game's 128 forms.
+#define FACE_LIFT_WIRE_PIECES 8.0f
+
+static s16 face_lift_wire = -1;
+static s16 face_lift_wire_copies[2];
+static f32 face_lift_wire_width;
+
+static s32 skate_lava_vertices(unk2C0C0StructC0* data);
+
+void widescreen_face_lift_wire(s16 model) {
+    unk2C0C0StructC0* data;
+    unk2C0C0StructE0* buffer;
+    s32 lo = 0x7FFF;
+    s32 hi = -0x8000;
+    s32 count;
+    s32 v;
+    s32 side;
+
+    face_lift_wire = -1;
+    if (model < 0) {
+        return;
+    }
+    data = D_800F2B7C[model].unk_6C;
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    buffer = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    if (buffer == NULL) {
+        return;
+    }
+    count = skate_lava_vertices(data);
+    for (v = 0; v < count; v++) {
+        lo = buffer[v].unk_00 < lo ? buffer[v].unk_00 : lo;
+        hi = buffer[v].unk_00 > hi ? buffer[v].unk_00 : hi;
+    }
+    if (hi <= lo) {
+        return;
+    }
+    face_lift_wire_width = FACE_LIFT_WIRE_PIECES * (f32)(hi - lo);
+    for (side = 0; side < 2; side++) {
+        face_lift_wire_copies[side] = func_80023FC8(model);
+    }
+    face_lift_wire = model;
+}
+
+static void face_lift_wire_forgotten(void) {
+    face_lift_wire = -1;
+}
+
+static void face_lift_wire_placed(void) {
+    unk_ovl_2D_struct* own;
+    s32 side;
+
+    if (face_lift_wire < 0) {
+        return;
+    }
+    own = &D_800F2B7C[face_lift_wire];
+    for (side = 0; side < 2; side++) {
+        unk_ovl_2D_struct* copy;
+
+        if (face_lift_wire_copies[side] < 0) {
+            continue;
+        }
+        copy = &D_800F2B7C[face_lift_wire_copies[side]];
+        copy->unk_02 = own->unk_02;
+        copy->unk_20 = own->unk_20;
+        copy->unk_24 = own->unk_24 + (side == 0 ? -1.0f : 1.0f) * face_lift_wire_width * own->unk_3C;
+        copy->unk_28 = own->unk_28;
+        copy->unk_2C = own->unk_2C;
+        copy->unk_30 = own->unk_30;
+        copy->unk_34 = own->unk_34;
+        copy->unk_38 = own->unk_38;
+        copy->unk_3C = own->unk_3C;
+        copy->unk_40 = own->unk_40;
+        copy->unk_44 = own->unk_44;
+    }
+}
+
+RECOMP_PATCH void func_800F9B38_FaceLift(omObjData* object) {
+    Gfx* start;
+
+    if (*(s16*)0x800FC962 == 2) {
+        func_80079078((*(s16*)0x800FC964 + 29) / 30);
+    }
+    // @recomp The wire's copies where the wire is.
+    face_lift_wire_placed();
+    // @recomp The backdrop to the window's edges.
+    start = FACE_LIFT_GFX;
+    func_800F9BC8_FaceLift();
+    face_lift_backdrop_wide(start);
+    if ((*(u16*)0x800FC3D2 != 0) && (((u8*)object)[0x4D] == 0)) {
+        ((u8*)object)[0x4D] = 1;
+    }
+}
 
 // Piranha's Pursuit (overlay 0x31) in a picture wider than 4:3. Its ground, the dirt track and the grass behind it, is
 // one object (its models from file 0x450000, set up in func_800FA878_PiranhasPursuit) that the game moves to the
@@ -643,8 +814,6 @@ s32 widescreen_limbo_sprite_freed(s32 index) {
 static omObjData* limbo_ground;
 static s16 limbo_ground_copies[2];
 static f32 limbo_ground_width;
-
-static s32 skate_lava_vertices(unk2C0C0StructC0* data);
 
 static void limbo_ground_copied(omObjData* object) {
     unk2C0C0StructC0* data = D_800F2B7C[object->model[0]].unk_6C;

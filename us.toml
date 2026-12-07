@@ -141,6 +141,32 @@ func = "func_800FDBB4_BashNCash"
 before_vram = 0x800FDEAC
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x800FE5D8, 20, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800ED60C), (gpr)(int32_t)0x800EE330, 0xC); }"
 
+# Face Lift's hands and scores over their players' quarters (lib/mario-party-engine/src/hud.cpp, mp_hud_split_group).
+# Each quarter is drawn as a piece of a split screen (CAMERA_VIEW_SPLIT), out from the window's middle as it is wider
+# than 4:3, and each of these sprite groups is moved with its quarter. A player's hand is made by func_800F6974_FaceLift,
+# its basic sprite's index the first s16 of its state in s1, the player in s3, and put at its start just before this:
+# its quarter's middle is 80 right of the quarter's corner, the player's s16 pair at 0x800FC4A0. Each player's score, a
+# group of digits func_800FBE78_FaceLift makes (its index in v0, the player in s1) at the player's s16 pair at
+# 0x800FC7D4, is over the quarter that pair's x is in. The game's own grab still reads where it put the hand on the
+# console's screen, which is where its quarter's face is too.
+[[patches.hook]]
+func = "func_800F6974_FaceLift"
+before_vram = 0x800F6AC0
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)MEM_H(0, ctx->r17); if (id >= 0) { int16_t g = (int16_t)MEM_H(4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800ED60C) + id * 0x24); if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC, (int16_t)MEM_H((int32_t)ctx->r19 * 4, (gpr)(int32_t)0x800FC4A0) + 80); } }"
+
+[[patches.hook]]
+func = "func_800F65E0_FaceLift"
+before_vram = 0x800F6868
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC, ((int16_t)MEM_H((int32_t)ctx->r17 * 4, (gpr)(int32_t)0x800FC7D4) < 160) ? 80 : 240); }"
+
+# Face Lift's barbed wire carried on to the window's edges by a copy against each end of its arms (patches/widescreen.c,
+# widescreen_face_lift_wire): its setup once the wire is made and scaled, with the object in s0 and the wire's model at
+# its model list's slot 4 (obj->0x40, +8).
+[[patches.hook]]
+func = "func_800F8DC8_FaceLift"
+before_vram = 0x800F8E84
+text = "{ void widescreen_face_lift_wire(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int64_t)(int16_t)MEM_H(8, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); widescreen_face_lift_wire(rdram, ctx); *ctx = saved; }"
+
 # Bobsled Run's progress bar between its two views over the window (lib/mario-party-engine/src/hud.cpp says how): the
 # function that makes it (func_800FA96C_BobsledRun) makes its tiles, basic sprites at y 0x70 from x 8 to 4:3's right
 # edge, keeping each one's index in turn in an s16 at 0x800FFAD4, and its finish post's in the next, which it holds at
