@@ -159,6 +159,14 @@ func = "func_800F65E0_FaceLift"
 before_vram = 0x800F6868
 text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC, ((int16_t)MEM_H((int32_t)ctx->r17 * 4, (gpr)(int32_t)0x800FC7D4) < 160) ? 80 : 240); }"
 
+# Face Lift's barbed wire carried on to the window's edges by a copy against each end of its arms (patches/widescreen.c,
+# widescreen_face_lift_wire): its setup once the wire is made and scaled, with the object in s0 and the wire's model at
+# its model list's slot 4 (obj->0x40, +8).
+[[patches.hook]]
+func = "func_800F8DC8_FaceLift"
+before_vram = 0x800F8E84
+text = "{ void widescreen_face_lift_wire(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int64_t)(int16_t)MEM_H(8, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); widescreen_face_lift_wire(rdram, ctx); *ctx = saved; }"
+
 # Bobsled Run's progress bar between its two views over the window (lib/mario-party-engine/src/hud.cpp says how): the
 # function that makes it (func_800FA96C_BobsledRun) makes its tiles, basic sprites at y 0x70 from x 8 to 4:3's right
 # edge, keeping each one's index in turn in an s16 at 0x800FFAD4, and its finish post's in the next, which it holds at
