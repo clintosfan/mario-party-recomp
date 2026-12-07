@@ -126,7 +126,10 @@ static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 //   by itself.
 // - Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before and after a minigame (CLEAR!, MISS!) draw a
 //   320x240 picture behind them, which kept black at the window's sides.
-static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x71, 0x72, 0x77, 0x78, 0x7D };
+// - The results screens, whose standings (RESULTS, each player's stars and coins) are over a picture of the screen's
+//   size: 0x40 (ResultsScene), 0x64 (ResultsEternalStar2), Mini-Game Stadium's 0x7B (after each minigame) and 0x80
+//   (at the end), and 0x7C (UnknownResultsScreen).
+static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x77, 0x78, 0x7B, 0x7C, 0x7D, 0x80 };
 
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
