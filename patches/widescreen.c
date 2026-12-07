@@ -36,16 +36,21 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
 
 RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     unk_Struct00* camera = &D_800C3110[index];
+    s32 bottom = camera->unkD8.w;
+
+    // @recomp Some scenes (e.g. Tightrope Treachery) set the full-screen scissor bottom to 239 instead of 240,
+    // leaving a thin clear-color strip along the bottom edge.
+    if (bottom == 239) {
+        bottom = 240;
+    }
 
     // @recomp The whole screen, or the border, to the window's edges, and a split screen's piece to the window's side.
-    camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
+    camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, bottom);
 }
 
 // The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls
 // widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
 // board_back_scene_widest, at 4:3), and the camera's view and the HUD stay inside 4:3.
-// - 0x01, Chance Time: its backdrop, the sky and the sand, is a 2D picture of the screen's size, and its camera's
-//   scissor (0, 0, 319, 239) would otherwise be widened as the whole screen's, its 3D out over the black beside it.
 // - 0x03, Buried Treasure: its dirt is a 2D picture of the screen's size (sprite 0x150001, drawn by
 //   func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
 //   (func_800F92D4_BuriedTreasure), the players kept inside 4:3 (func_800F8C84_BuriedTreasure). Stretched over a wide
@@ -63,7 +68,7 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
 //   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
 //   the window is.
-static const u8 overlays_4x3[] = { 0x01, 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
+static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage, floor or sea ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one
@@ -103,9 +108,21 @@ static const ShortScene short_scenes[] = {
 //   feet are at the border's bottom edge, so under them the window showed the columns' lower ends.
 static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 
+// The scenes whose background, a map of the screen's size, is zoomed until it reaches a wide window's sides
+// (background.c's background_zoomed_to_sides):
+// - 0x01, Chance Time: its backdrop, a 320x240 picture of space, is behind a 3D stage that reaches the window's sides
+//   by itself.
+// - Mini-Game Island's 0x71, 0x72, 0x77, 0x78 and 0x7D, whose screens before and after a minigame (CLEAR!, MISS!) draw a
+//   320x240 picture behind them, which kept black at the window's sides.
+// - The results screens, whose standings (RESULTS, each player's stars and coins) are over a picture of the screen's
+//   size: 0x40 (ResultsScene), 0x64 (ResultsEternalStar2), Mini-Game Stadium's 0x7B (after each minigame) and 0x80
+//   (at the end), and 0x7C (UnknownResultsScreen).
+static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x77, 0x78, 0x7B, 0x7C, 0x7D, 0x80 };
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
+    s32 zoomed;
     u32 i;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -119,6 +136,13 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     board_back_scene_widest(widest);
+    zoomed = FALSE;
+    for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
+        if (overlays_zoomed_to_sides[i] == overlay) {
+            zoomed = TRUE;
+        }
+    }
+    background_zoomed_to_sides(zoomed);
     border_bottom = FALSE;
     for (i = 0; i < sizeof(overlays_border_bottom); i++) {
         if (overlays_border_bottom[i] == overlay) {
@@ -991,6 +1015,42 @@ void widescreen_musical_floor(omObjData* stage) {
             D_800F2B7C[copy].unk_34 = 180.0f; // its turn about the up axis, in degrees
         }
     }
+}
+
+// The stone tower of Hot Bob-omb (overlay 0x07, file 0x190000), Bash 'n' Cash (0x10, the same file) and Grab Bag (0x1C,
+// file 0x2F000C, the same tower's shape) is an octagon 732 from its middle to each corner, with a floor and walls 3500
+// high on its five far sides only, from 112.5 degrees left of straight back to 112.5 right. The camera stands outside the
+// octagon on its near side (Hot Bob-omb's at (193, 1093, 1069) about a tower at z -100, almost in the plane of the
+// missing near left side), so a picture wider than 4:3 looks past the ends of the side walls and the floor's near
+// edges, at the frame's clear: at 16:9, 44% of the band left of 4:3 in Hot Bob-omb, and about a fifth of each side's in
+// Bash 'n' Cash. No wall can go on round the near sides, which the camera sees edge on or from behind, so a copy of the
+// whole tower is laid under it, as much wider in x and in z as the window is wider than 4:3, and a little more
+// (TOWER_SPARE): its walls are further out than the tower's, behind them where both are seen, and its floor lower,
+// under it, so that the game's tower is drawn as before and the copy only past its walls' ends and its floor's edges.
+// Stretching the tower itself would have moved its walls away from Bowser's door (a model apart) and widened the bricks
+// inside 4:3. The copy's scale is the window's when the minigame starts. us.toml's hooks call this at the end of each
+// one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It takes one of
+// the game's 128 forms.
+#define TOWER_SPARE 1.1f
+#define TOWER_BELOW 4.0f
+
+void widescreen_tower(omObjData* room, s32 slot) {
+    f32 times = mp_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
+    s16 copy;
+
+    if (times <= TOWER_SPARE) {
+        return;
+    }
+    copy = func_80023FC8(room->model[slot]);
+    if (copy < 0) {
+        return;
+    }
+    D_800F2B7C[copy].unk_24 = room->trans.x;
+    D_800F2B7C[copy].unk_28 = room->trans.y - TOWER_BELOW;
+    D_800F2B7C[copy].unk_2C = room->trans.z;
+    D_800F2B7C[copy].unk_3C = times;
+    D_800F2B7C[copy].unk_40 = 1.0f;
+    D_800F2B7C[copy].unk_44 = times;
 }
 
 // The seas and fields of short_scenes that are widened in x as they are made, so that they reach a wide window's edges
