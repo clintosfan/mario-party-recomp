@@ -1147,3 +1147,15 @@ text = "{ void widescreen_minigame_island_hud_right(uint8_t*, recomp_context*); 
 func = "func_800F79D4_BowsersMagmaMountain"
 before_vram = 0x800F7A78
 text = "{ void widescreen_magma_eruption_scale_x(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_magma_eruption_scale_x(rdram, ctx); union { float f; uint32_t u; } sx = { ctx->f0.fl }; *ctx = saved; ctx->r6 = S32(sx.u); if (sx.u != 0x421C0000) ctx->r7 = S32(0x41F80000); }"
+
+# Mario Bandstand: park the hidden cyan cursor box far off-screen (X = 2000 instead of 340)
+# so it doesn't leak into the right side of the viewport in widescreen.
+[[patches.hook]]
+func = "func_800FBD8C_MarioBandstand"
+before_vram = 0x800FBF34
+text = "{ ctx->r6 = 2000; }"
+
+[[patches.hook]]
+func = "func_800FC4E0_MarioBandstand"
+before_vram = 0x800FC708
+text = "{ ctx->r6 = 2000; }"
