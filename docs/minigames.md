@@ -24,7 +24,7 @@ issues.
 | Buried Treasure (0x03) | 4:3: the dirt is a screen-sized picture the digging edits | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Buried+Treasure%22) |
 | Treasure Divers (0x04) | 4:3: the 2D sea picture ends at 4:3 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Treasure+Divers%22) |
 | Shell Game (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shell+Game%22) |
-| Hot Bob-omb (0x07) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
+| Hot Bob-omb (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
 | Pipe Maze (0x09) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pipe+Maze%22) |
 | Ghost Guess (0x0A) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Ghost+Guess%22) |
 | Musical Mushroom (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Musical+Mushroom%22) |

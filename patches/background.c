@@ -28,7 +28,9 @@
 // with black at both sides, and one no wider than 320 is the game's own. Everything else is the game's as it was.
 //
 // Mini-Game Island's screens before and after a minigame (CLEAR!, MISS!) load a 320x240 picture behind them as a map of
-// 5x5 tiles through the same code, so a wide window kept black at their sides. With nothing beside the map to draw, a
+// 5x5 tiles through the same code, so a wide window kept black at their sides, and Chance Time its space, under a 3D
+// stage that reaches the window's sides by itself, and the results screens their standings' backdrop. With nothing
+// beside the map to draw, a
 // map no wider than the picture is zoomed about the screen's middle until it reaches the window's sides in the scenes
 // widescreen.c names (background_zoomed_to_sides), its shape kept: as much more of its top and bottom is cut off as the
 // window is wider than 4:3.
