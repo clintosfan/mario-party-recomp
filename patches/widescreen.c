@@ -226,18 +226,25 @@ static void face_lift_backdrop_wide(Gfx* start) {
     f32 wide = mp_aspect_ratio();
     f32 widest = board_back_widest();
     f32 past;
+    s32 reach;
     s32 count;
     s32 i;
     s32 times;
 
-    // As wide as the window, or as the scene's widest where that is narrower.
+    // As wide as the window, or as the scene's widest where that is narrower. The scissor reaches the whole pixel past
+    // that (cut off at the one before, a column of black showed at each of a 21:9 window's edges), and two more at a
+    // window's edges, past which nothing shows.
     if ((widest > 4.0f / 3.0f) && (widest < wide)) {
         wide = widest;
+        reach = 0;
+    } else {
+        reach = 2;
     }
     past = 120.0f * wide - 160.0f;
     if (past < 1.0f) {
         return;
     }
+    reach += 160 + (s32)(past + 0.999f);
     // The list the backdrop calls first sets the drawing up, and it still holds: the copy starts after it.
     if ((start < end) && ((start->words.w0 >> 24) == G_DL)) {
         start++;
@@ -255,8 +262,7 @@ static void face_lift_backdrop_wide(Gfx* start) {
     gEXEnable(end++);
     gEXPushScissor(end++);
     // Placed from the centre: one aligned to the window's edges still cut the copies off at 4:3's.
-    gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -160 - (s32)past, 0,
-                  160 + (s32)past, 240);
+    gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -reach, 0, reach, 240);
     // Each rectangle's right edge a pixel further: RT64 left a column of the window's black at 4:3's left edge between
     // the left copy and the game's own. The pixel more is under the rectangle drawn next, or the game's own backdrop.
     for (times = 1; (times - 1) * 320.0f < past; times++) {
