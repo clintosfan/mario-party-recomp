@@ -115,7 +115,14 @@ static const ShortScene short_scenes[] = {
 //   feet are at the border's bottom edge, so under them the window showed the columns' lower ends.
 static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 
+static s32 active_overlay = -1;
+
+s32 widescreen_current_overlay(void) {
+    return active_overlay;
+}
+
 void widescreen_overlay(s32 overlay) {
+    active_overlay = overlay;
     f32 widest = 0.0f;
     s32 border_bottom;
     u32 i;
