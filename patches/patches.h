@@ -33,4 +33,7 @@ void widescreen_overlay(s32 overlay);
 // Whether the overlay that loads is Cast Aways, or another in its place (cast_aways.c).
 void cast_aways_overlay(s32 overlay);
 
+// Whether the overlay that loads moves its camera's near plane closer (near_plane.c).
+void near_plane_overlay(s32 overlay);
+
 #endif
