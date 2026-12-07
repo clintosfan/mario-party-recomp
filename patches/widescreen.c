@@ -1230,3 +1230,13 @@ void widescreen_minigame_island_hud_right(void) {
     func_80066DC4(*(s16*)0x800D857C, 0, 0xFC + w, 0x22);
     func_80066DC4(*(s16*)0x800D855C, 0, 0x10C + w, 0x22);
 }
+
+// Bowser's Magma Mountain draws the red eruption tint as a centered 8x8 sprite scaled to 39x29 (312x232 px).
+// In widescreen, scale its width with the aspect ratio (plus a small margin so there are no edge seams).
+f32 widescreen_magma_eruption_scale_x(void) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    if (wider <= 1.001f) {
+        return 39.0f;
+    }
+    return 42.0f * wider;
+}
