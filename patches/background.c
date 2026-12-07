@@ -26,6 +26,11 @@
 // src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much as the window shows past 4:3, and
 // all a 4:3 picture showed there is still on screen. A map narrower than the picture keeps its camera in its middle,
 // with black at both sides, and one no wider than 320 is the game's own. Everything else is the game's as it was.
+//
+// Chance Time (overlay 0x01) loads its backdrop, a 320x240 picture of space, as a map of 5x5 tiles through the same
+// code, under a 3D stage that carries on to the window's sides by itself. With nothing beside the map to draw, its
+// tiles are drawn again mirrored about its left and right sides (background_mirrored_sides, from widescreen.c), so
+// the picture goes on past 4:3 as its own mirror image, its colours meeting at each side without a step.
 
 #include "patches.h"
 #include "PR/os.h"
