@@ -102,7 +102,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (the First Map's opening shot, 5x5 tiles) keeps black at
   its sides, the game having nothing beside it to draw (but for the 320x240 picture behind Mini-Game Island's screens
   before and after a minigame, and Chance Time's space behind its 3D stage, which are zoomed until they reach the window's
-  sides: `patches/background.c`'s `background_zoomed_to_sides`), and its 3D and the HUD keep inside 4:3 with it
+  sides: `patches/background.c`'s `background_zoomed_to_sides`, and every board overlay's, 0x36 on, while Settings →
+  Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`), and its 3D and the HUD keep inside 4:3 with it
   (`board_back.c`), as they do in a scene the game draws at 4:3 (Buried Treasure, Treasure Divers, Face Lift, Tipsy Tourney, Deep Sea
   Divers, the boot logos, the title: `patches/widescreen.c`'s list). A minigame whose 3D ends short of a wide window's edges (Mario
   Bandstand's stage, Hammer Drop's sea) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
