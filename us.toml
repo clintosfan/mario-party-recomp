@@ -1049,6 +1049,14 @@ func = "func_800F9208_CoinBlockBlitz"
 before_vram = 0x800F928C
 text = "{ void widescreen_coin_block_stage(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_coin_block_stage(rdram, ctx); *ctx = saved; }"
 
+# Coin Block Bash's, on the same stage from a file of its own (patches/widescreen.c,
+# widescreen_coin_block_bash_stage): the end of its stage object's setup, once it has loaded the stage into model[0]
+# and its blocks into model[1], with the object in s0. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_800FDCF8_CoinBlockBash"
+before_vram = 0x800FDD40
+text = "{ void widescreen_coin_block_bash_stage(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_coin_block_bash_stage(rdram, ctx); *ctx = saved; }"
+
 # Skateboard Scamper's goal shown from as far as a wide picture sees it (patches/widescreen.c,
 # widescreen_skate_goal_reach): the goal's frame function, as it adds the 3000 (f2) to the goal's z before it compares
 # the sum with the scroll.
