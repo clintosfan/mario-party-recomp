@@ -128,29 +128,30 @@ static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x7
 
 static void face_lift_wire_forgotten(void);
 
-// What the window's sides show beside a 4:3 scene's 2D picture of the screen's size, rather than black, by its overlay:
-// the engine's src/hud.cpp (the native recomp_hud_picture_sides) draws the picture's edges carried out to the window's
-// sides, or the picture zoomed about the screen's middle until it reaches them, its top and bottom cut off by as
-// much. What else the scene draws keeps its 4:3 size and place, and a wipe covers the window.
-// - Carried: 0x81, the title, whose picture is white at both edges from top to bottom.
-// - Zoomed: 0x21, Tipsy Tourney, whose clouds are a pattern with nothing in it to keep whole.
+// What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
+// its 4:3 size and place, and a wipe covers the window.
+// - Carried: 0x81, the title, whose picture is white at both edges from top to bottom: the engine's src/hud.cpp (the
+//   native recomp_hud_picture_sides) carries the picture's edges out to the window's sides.
+// - Zoomed: 0x21, Tipsy Tourney, whose clouds behind its four views are a map of the screen's size and a pattern with
+//   nothing in it to keep whole: background.c zooms the map about the screen's middle until it reaches the window's
+//   sides (background_held_zoomed), its top and bottom cut off by as much, and the views stay 4:3 over it.
 #define SIDES_BLACK 0
 #define SIDES_CARRIED 1
-#define SIDES_ZOOMED 2
+#define SIDES_FILLED 2
 static const u8 overlays_sides_carried[] = { 0x81 };
-static const u8 overlays_sides_zoomed[] = { 0x21 };
+static const u8 overlays_held_zoomed[] = { 0x21 };
 
 void recomp_hud_picture_sides(s32 sides);
 
-// The sides of the overlay playing (overlays_sides_carried and overlays_sides_zoomed).
+// The sides of the overlay playing (overlays_sides_carried).
 static s32 overlay_sides = SIDES_BLACK;
 
-// A board's opening scene, where the order of play is decided, draws a 320x240 map behind the players
-// (background.c), only scenery: background.c zooms it out to the window's sides and tells this, the picture staying
-// 4:3 for what is drawn over it (board_back.h's board_back_zoom_held) and its sides the map's.
+// A scene whose 320x240 map background.c zooms out to the window's sides while its picture stays 4:3 for what is drawn
+// over it (overlays_held_zoomed, and a board's opening scene, where the order of play is decided) tells this as it draws
+// the map: the engine's board_back.h's board_back_zoom_held, and its sides the map's to src/hud.cpp.
 void widescreen_backdrop_zoomed(s32 zoomed) {
     board_back_zoom_held(zoomed);
-    recomp_hud_picture_sides(zoomed ? SIDES_ZOOMED : overlay_sides);
+    recomp_hud_picture_sides(zoomed ? SIDES_FILLED : overlay_sides);
 }
 
 void widescreen_overlay(s32 overlay) {
@@ -194,11 +195,13 @@ void widescreen_overlay(s32 overlay) {
             overlay_sides = SIDES_CARRIED;
         }
     }
-    for (i = 0; i < sizeof(overlays_sides_zoomed); i++) {
-        if (overlays_sides_zoomed[i] == overlay) {
-            overlay_sides = SIDES_ZOOMED;
+    zoomed = FALSE;
+    for (i = 0; i < sizeof(overlays_held_zoomed); i++) {
+        if (overlays_held_zoomed[i] == overlay) {
+            zoomed = TRUE;
         }
     }
+    background_held_zoomed(zoomed);
     widescreen_backdrop_zoomed(FALSE);
 }
 

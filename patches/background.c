@@ -36,7 +36,8 @@
 // window is wider than 4:3. So is a board's opening scene's, where the order of play is decided: a 320x240 map of
 // scenery behind the players, their panels and the text box, which keep their 4:3 size and place (widescreen.c's
 // widescreen_backdrop_zoomed). It is the background loaded just after the board's own (order_backdrops, below); the
-// board's title card before it, its name across the top, keeps black at its sides.
+// board's title card before it, its name across the top, keeps black at its sides. And so is Tipsy Tourney's, its
+// clouds behind four views that keep their 4:3 size and place too (background_held_zoomed).
 
 #include "patches.h"
 #include "PR/os.h"
@@ -363,6 +364,9 @@ static u8* tile_data(s32 j, s32 i) {
 // (background_zoomed_to_sides).
 static s32 zoomed_to_sides;
 
+// Whether the scene's map is zoomed so with the picture 4:3 still over it (background_held_zoomed).
+static s32 held_zoomed;
+
 // The background loaded last, by its index (src/48D90.c's LoadBackgroundIndex).
 extern s32 D_800F6598;
 
@@ -385,9 +389,13 @@ void background_zoomed_to_sides(s32 zoomed) {
     zoomed_to_sides = zoomed;
 }
 
+void background_held_zoomed(s32 held) {
+    held_zoomed = held;
+}
+
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s32 column0, row0, i, j;
-    s32 order;
+    s32 held;
     f32 scale;
     s16 saved;
     Gfx** gfx;
@@ -430,12 +438,12 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     // picture reaches the window's sides.
     // The map's tiles end half a pixel short of the screen's right edge, so it is zoomed a pixel wider than the window.
     scale = 1.0f;
-    order = (D_800C4F78->unk8 * TILE_WIDTH <= 320) && order_backdrop();
-    if ((zoomed_to_sides || order) && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
+    held = (D_800C4F78->unk8 * TILE_WIDTH <= 320) && (held_zoomed || order_backdrop());
+    if ((zoomed_to_sides || held) && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
         scale = mp_aspect_ratio() * 0.75f;
         scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
-    widescreen_backdrop_zoomed(order && (scale > 1.0f));
+    widescreen_backdrop_zoomed(held && (scale > 1.0f));
     board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;
