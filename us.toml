@@ -927,6 +927,16 @@ func = "func_8002D614"
 before_vram = 0x8002DA80
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800F37DC); }"
 
+# A model's texture scrolled (model_ids.cpp, mp_model_scrolled, says why): func_80027C1C(model, u, v, width, height)
+# moves the texture coordinates of the model in slot a0 (the same slot as func_800247FC's s1) on by u and v, wrapped at
+# the texture's width (a3) and height (at 0x10 of the stack), in texels. The opening's green-screen intro scrolls its
+# backdrop with it (func_800F6D08 of the adventure's setup), 4.2 texels a frame, and Mushroom Village a model of its own,
+# half a texel a frame.
+[[patches.hook]]
+func = "func_80027C1C"
+before_vram = 0x80027C1C
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
 # Crane Game's claw shadow, drawn on what lies under the claw as each of its parts again (a decal at the part's matrix
 # of the queue), tagged as that part (lib/mario-party-engine/src/model_ids.cpp, mp_model_again, says why).
 # func_800FC0A0_CraneGame draws the parts of the model in s5 (a1), its part number in s3: each part's gSPMatrix of the
