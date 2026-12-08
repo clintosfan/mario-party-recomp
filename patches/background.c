@@ -34,6 +34,10 @@
 // map no wider than the picture is zoomed about the screen's middle until it reaches the window's sides in the scenes
 // widescreen.c names (background_zoomed_to_sides), its shape kept: as much more of its top and bottom is cut off as the
 // window is wider than 4:3.
+// With Settings > Graphics > 2D Backgrounds on Zoom to Fill (the default; src/game/config.cpp's
+// recomp_zoom_2d_backgrounds), so is one in any overlay from 0x36 on, the boards' and their events' (Bowser's and Boo's
+// visits, the star from Toad, the board's introduction and ending); on 4:3 those keep the game's picture whole, with
+// black at its sides.
 
 #include "patches.h"
 #include "PR/os.h"
