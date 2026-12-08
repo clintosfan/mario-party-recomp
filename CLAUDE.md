@@ -102,17 +102,22 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (the First Map's opening shot, 5x5 tiles) keeps black at
   its sides, the game having nothing beside it to draw (but for the 320x240 picture behind Mini-Game Island's screens
   before and after a minigame, and Chance Time's space behind its 3D stage, which are zoomed until they reach the window's
-  sides: `patches/background.c`'s `background_zoomed_to_sides`), and its 3D and the HUD keep inside 4:3 with it
-  (`board_back.c`), as they do in a scene the game draws at 4:3 (Buried Treasure, Treasure Divers, Tipsy Tourney, Deep Sea
+  sides: `patches/background.c`'s `background_zoomed_to_sides`, and every board overlay's, 0x36 on, while Settings →
+  Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`), and its 3D and the HUD keep inside 4:3 with it
+  (`board_back.c`), as they do in a scene the game draws at 4:3 (Buried Treasure, Treasure Divers, Face Lift, Tipsy Tourney, Deep Sea
   Divers, the boot logos, the title: `patches/widescreen.c`'s list). Two of those still fill the window's sides: the title
   carries its picture's white edges out to them (the engine's `recomp_hud_picture_sides`, through its fades too), and
-  Tipsy Tourney's clouds, a 320x240 map, are zoomed out to them behind its 4:3 views (`background_held_zoomed`), as is
-  each board's opening scene's scenery, where the order of play is decided (`order_backdrops`); the engine's
-  `camera_view.c` keeps the views' scissors at 4:3 then, and a wipe covers the window. A minigame whose 3D ends short of a wide window's edges (Mario
-  Bandstand's stage, Hammer Drop's sea) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
+  Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its 4:3 views
+  (us.toml's hooks on `func_800F8500_TipsyTourney`, the engine's `mp_hud_zoomed_picture_start` and `_end`), as is
+  each board's opening scene's scenery, where the order of play is decided (`order_backdrops`), both with the 2D
+  Backgrounds setting; the engine's `camera_view.c` keeps the views' scissors at 4:3 then, and a wipe covers the window. A minigame whose 3D ends short of a wide window's edges (Mario
+  Bandstand's stage, Crane Game's cabinet) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
   black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
   more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the
-  window's sides there and the characters and names smeared across them.
+  window's sides there and the characters and names smeared across them. On a Bowser Space, Bowser's board of events, which the
+  game keeps just past 4:3's right edge while he talks, starts as much further right as a wide window reaches past it,
+  so it slides in from past the window's edge (`widescreen_bowser_roulette_park_offscreen`, the slide ending where the
+  game's does).
 - **The survey.** `patches/survey.c`, `src/game/survey.cpp` and `tools/survey.js` let a plan send the game to any
   overlay (a board, a minigame, a menu) the way the game goes there, for the shader list and the plays
   (`docs/web.md`). Overlay indices are the decomp's (`lib/marioparty/src/overlays`).

@@ -43,7 +43,7 @@ issues.
 | Platform Peril (0x18) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Platform+Peril%22) |
 | Teetering Towers (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Teetering+Towers%22) |
 | Mushroom Mix-up (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Mushroom+Mix-up%22) |
-| Hammer Drop (0x1B) | narrower: 1.65 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hammer+Drop%22) |
+| Hammer Drop (0x1B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hammer+Drop%22) |
 | Grab Bag (0x1C) | narrower: 2.65 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
 | Bobsled Run (0x1D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
 | Bumper Balls (0x1E) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
