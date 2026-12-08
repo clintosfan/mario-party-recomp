@@ -403,3 +403,18 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     board_back_end(gfx);
     func_8004A530();
 }
+
+extern TextWindow* D_800ED4B0;
+
+RECOMP_PATCH void func_800714F0(s16 arg0, u8 arg1, u8 arg2, u8 arg3) {
+    TextWindow* textWindow = &D_800ED4B0[arg0];
+
+    textWindow->unk_0D = arg1;
+    textWindow->unk_0E = arg2;
+    textWindow->unk_0F = arg3;
+    func_800674F4(textWindow->unk_44, 0, arg1, arg2, arg3);
+    if (widescreen_current_overlay() == 0x7C && arg1 == 0 && arg2 == 0 && arg3 == 0) {
+        func_80066DC4(textWindow->unk_44, 0, -32, -32);
+        func_8006DE20(arg0, 2.0f, 1.3f);
+    }
+}
