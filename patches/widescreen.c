@@ -125,6 +125,10 @@ static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x7
 
 static void face_lift_wire_forgotten(void);
 
+s32 widescreen_current_overlay(void) {
+    return current_overlay;
+}
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;

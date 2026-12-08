@@ -422,6 +422,30 @@
       }
     },
     {
+      "id": "zoom_2d_backgrounds",
+      "label": "2D Backgrounds",
+      "help": "How 4:3 2D background artwork is displayed in widescreen. Zoom to Fill: zooms 2D backgrounds to fill widescreen displays. 4:3: keeps 2D backgrounds in their original uncropped 4:3 framing.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Zoom to Fill",
+          "set": {
+            "zoom_2d_backgrounds": "\"Zoom to Fill\""
+          }
+        },
+        {
+          "label": "4:3",
+          "set": {
+            "zoom_2d_backgrounds": "\"4:3\""
+          }
+        }
+      ],
+      "defaults": {
+        "zoom_2d_backgrounds": "\"Zoom to Fill\""
+      }
+    },
+    {
       "id": "main_volume",
       "label": "Main Volume",
       "help": "Controls the main volume of the game.",
