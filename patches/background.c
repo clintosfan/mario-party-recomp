@@ -101,6 +101,8 @@ u32 func_8004A844(u16 arg0);
 u8* func_8004A868(u16 arg0);
 void func_80023728(void*);
 f32 mp_aspect_ratio(void);
+s32 recomp_zoom_2d_backgrounds(void);
+s32 widescreen_current_overlay(void);
 
 // The slots past the game's 40, and their tiles.
 static unk20 extra_slots[SLOTS - GAME_SLOTS];
@@ -407,7 +409,7 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     // @recomp The tiles at their places on the map, moved by the scroll, or zoomed about the screen's middle until the
     // picture reaches the window's sides.
     scale = 1.0f;
-    if (zoomed_to_sides && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
+    if ((zoomed_to_sides || (recomp_zoom_2d_backgrounds() && widescreen_current_overlay() >= 0x36)) && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
         scale = mp_aspect_ratio() * 0.75f;
         if (scale < 1.0f) {
             scale = 1.0f;
