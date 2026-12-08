@@ -1219,3 +1219,43 @@ text = "{ ctx->r6 = 2000; }"
 func = "func_800FC4E0_MarioBandstand"
 before_vram = 0x800FC708
 text = "{ ctx->r6 = 2000; }"
+
+# The end credits' starfield out to the window's edges (patches/widescreen.c, widescreen_credits_stars): each of the
+# three scenes of the credits that makes a grid of the starfield's picture gives its group (v0, once func_80064EF4 has
+# made it) and takes it back before it kills it (the group's index, an s16 on its stack or in s5); and after the sprite
+# manager's loop (func_8006677C) draws each sprite (its display list's pointer in s1, the sprite in s2), the
+# starfield's drawn again each side.
+[[patches.hook]]
+func = "func_800F6F00_StaffScene"
+before_vram = 0x800F6F80
+text = "{ void widescreen_credits_stars(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)ctx->r2; widescreen_credits_stars(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_800F6F00_StaffScene"
+before_vram = 0x800F74B0
+text = "{ void widescreen_credits_stars_killed(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)MEM_H(0x8E, ctx->r29); widescreen_credits_stars_killed(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_800F8128_StaffScene"
+before_vram = 0x800F8190
+text = "{ void widescreen_credits_stars(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)ctx->r2; widescreen_credits_stars(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_800F8128_StaffScene"
+before_vram = 0x800F8314
+text = "{ void widescreen_credits_stars_killed(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)MEM_H(0x3E, ctx->r29); widescreen_credits_stars_killed(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_800FAA4C_StaffScene"
+before_vram = 0x800FAAD8
+text = "{ void widescreen_credits_stars(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)ctx->r2; widescreen_credits_stars(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_800FAA4C_StaffScene"
+before_vram = 0x800FACC8
+text = "{ void widescreen_credits_stars_killed(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int16_t)ctx->r21; widescreen_credits_stars_killed(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_8006677C"
+before_vram = 0x800669B8
+text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r18; widescreen_credits_stars_drawn(rdram, &c); }"

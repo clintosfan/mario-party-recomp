@@ -8,6 +8,13 @@
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "rt64_extended_gbi.h"
 
+// The overlay playing, as widescreen_overlay was last told (-1 before the first).
+static s32 current_overlay = -1;
+
+// The end credits' starfields' sprite groups, drawn again past 4:3 (widescreen_credits_stars, below), -1 for none.
+#define CREDITS_STARS_GROUPS 3
+static s16 credits_stars[CREDITS_STARS_GROUPS] = { -1, -1, -1 };
+
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
 static s32 widened(unk_Struct00* camera) {
     if (camera_view_split(camera->unkD8.x, camera->unkD8.z)) {
@@ -123,6 +130,9 @@ void widescreen_overlay(s32 overlay) {
     s32 border_bottom;
     s32 zoomed;
     u32 i;
+
+    current_overlay = overlay;
+    credits_stars[0] = credits_stars[1] = credits_stars[2] = -1;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -1691,4 +1701,81 @@ f32 widescreen_magma_eruption_scale_x(void) {
         return 39.0f;
     }
     return 42.0f * wider;
+}
+
+// The end credits' starfield (overlay 0x63, StaffScene), behind the staff's names and the characters on their stars:
+// three of the overlay's scenes (func_800F6F00_StaffScene, func_800F8128_StaffScene and func_800FAA4C_StaffScene) each
+// make it as a group of six sprites of one picture (file 0xF0006), 160 by 128, that repeats edge to edge, two across
+// and three down, so it covers 320 across, the screen from 0 to 320 once it is in place, and nothing past. Nothing else
+// is drawn there, so a wider window showed in its sides whatever the frames before had left, the characters and the
+// names smeared across them as they moved. The game's heap has no room left there for a group of more of them
+// (func_80064EF4 gives -1), so each of the six is drawn twice more where the game draws it, once 320 to its left and
+// once 320 to its right, the grid three times as wide, out to x -320 and 640 (a 32:9 window's edges): us.toml's hooks
+// give each scene's group as it makes it, take it back where it kills it, and call widescreen_credits_stars_drawn after
+// the sprite manager's loop (func_8006677C) draws each sprite. The engine draws a sprite that reaches past 4:3 where the
+// game puts it, out in the window's side (lib/mario-party-engine/src/hud.cpp); at 4:3 these copies are off the screen.
+#define CREDITS_STARS_SPAN 320
+
+// The game's draw of one sprite into the display list gfx points to.
+extern void func_80068410(Gfx** gfx, void* sprite);
+
+void widescreen_credits_stars(s16 group) {
+    s32 i;
+
+    for (i = 0; i < CREDITS_STARS_GROUPS; i++) {
+        if (credits_stars[i] < 0) {
+            credits_stars[i] = group;
+            return;
+        }
+    }
+}
+
+void widescreen_credits_stars_killed(s16 group) {
+    s32 i;
+
+    for (i = 0; i < CREDITS_STARS_GROUPS; i++) {
+        if (credits_stars[i] == group) {
+            credits_stars[i] = -1;
+        }
+    }
+}
+
+// Whether sprite is one of a starfield's.
+static s32 credits_star(u8* sprite) {
+    u8* group;
+    s32 i, j;
+
+    for (i = 0; i < CREDITS_STARS_GROUPS; i++) {
+        if (credits_stars[i] < 0) {
+            continue;
+        }
+        // The sprite manager's groups (0x800EE330): each one's count an s16 at 0xA, its sprites from 0xC.
+        group = ((u8**)0x800EE330)[credits_stars[i]];
+        if (group == NULL) {
+            continue;
+        }
+        for (j = 0; j < *(s16*)(group + 0xA); j++) {
+            if (((u8**)(group + 0xC))[j] == sprite) {
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
+void widescreen_credits_stars_drawn(Gfx** gfx, u8* sprite) {
+    s16* x;
+    s16 at;
+
+    if ((current_overlay != 0x63) || !credits_star(sprite)) {
+        return;
+    }
+    // Its x, where the sprite manager put it for this frame (an s16 at 0x4), put back after.
+    x = (s16*)(sprite + 0x4);
+    at = *x;
+    *x = at - CREDITS_STARS_SPAN;
+    func_80068410(gfx, sprite);
+    *x = at + CREDITS_STARS_SPAN;
+    func_80068410(gfx, sprite);
+    *x = at;
 }
