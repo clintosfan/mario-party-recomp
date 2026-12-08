@@ -444,9 +444,9 @@ RECOMP_PATCH void func_800714F0(s16 arg0, u8 arg1, u8 arg2, u8 arg3) {
     textWindow->unk_0E = arg2;
     textWindow->unk_0F = arg3;
     func_800674F4(textWindow->unk_44, 0, arg1, arg2, arg3);
-    // @recomp The results screen after a minigame (0x7C) and Mini-Game Island CLEAR!/MISS (0x7D) dim their picture with a black text window of the screen's
-    // size, which a wide window stretches out to its sides with its rounded corners: moved up and left and drawn
-    // larger, its corners and edges are past the window's.
+    // @recomp The results screen after a minigame (0x7C) and Mini-Game Island's CLEAR!/MISS! screen (0x7D) dim their
+    // picture with a black text window of the screen's size, which a wide window stretches out to its sides with its
+    // rounded corners: moved up and left and drawn larger, its corners and edges are past the window's.
     s32 ovl = widescreen_current_overlay();
     if ((ovl == 0x7C || ovl == 0x7D) && arg1 == 0 && arg2 == 0 && arg3 == 0) {
         func_80066DC4(textWindow->unk_44, 0, -32, -32);
