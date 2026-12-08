@@ -412,12 +412,11 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
 
     // @recomp The tiles at their places on the map, moved by the scroll, or zoomed about the screen's middle until the
     // picture reaches the window's sides.
+    // The map's tiles end half a pixel short of the screen's right edge, so it is zoomed a pixel wider than the window.
     scale = 1.0f;
     if ((zoomed_to_sides || (recomp_zoom_2d_backgrounds() && widescreen_current_overlay() >= 0x36)) && (D_800C4F78->unk8 * TILE_WIDTH <= 320)) {
         scale = mp_aspect_ratio() * 0.75f;
-        if (scale < 1.0f) {
-            scale = 1.0f;
-        }
+        scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
     board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);

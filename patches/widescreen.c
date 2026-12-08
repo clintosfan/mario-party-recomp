@@ -56,16 +56,20 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
 //   (func_800F92D4_BuriedTreasure), the players kept inside 4:3 (func_800F8C84_BuriedTreasure). Stretched over a wide
 //   window, each tunnel showed further from the middle than the player digging it, by as much more as the window is
-//   wider than 4:3.
+//   wider than 4:3. Its sides stay black: the dirt's edges are bands and pebbles, not a colour to carry out, and the
+//   tunnels reach them.
 // - 0x04, Treasure Divers, and 0x30, Deep Sea Divers: the sky, the sea and the reef far off are a 2D picture of the
 //   screen's size, and the sea the players swim in, its surface, the sand and the rocks, is 3D that ends at 4:3's
 //   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its
-//   horizon and reef no longer meeting the 3D's.
-// - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
-//   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
-//   views' 3D.
+//   horizon and reef no longer meeting the 3D's. Their sides stay black: the picture's edges are islands and reef, not
+//   a colour to carry out, and zoomed its horizon would leave the 3D's.
+// - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, and they and the
+//   paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the views' 3D.
+//   The views and the lines stay at 4:3, and the clouds alone are zoomed out to the window's sides
+//   (widescreen_tipsy_clouds, below).
 // - 0x81, the title: its picture, the logo and the characters on white, is a 2D picture of the screen's size.
-//   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is.
+//   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is. Its sides
+//   are white from top to bottom, and carried out to the window's (overlays_sides_carried, below).
 // - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
 //   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
 //   the window is.
@@ -83,10 +87,7 @@ static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
 // - 0x11, Bowl Over: the lane in the lower view ends at 3.1.
 // - 0x12, Ground Pound: the hill's top edge, 2.05.
 // - 0x17, Box Mountain Mayhem: the floor's near corners, 1.85.
-// - 0x1A, Mushroom Mixup: the sea's far edge, off the middle as the camera turns, 1.55 on its right, its sea widened.
-// - 0x1B, Hammer Drop: the sea's far edge, 1.65, its sea widened.
 // - 0x1C, Grab Bag: the floor's near edge, 2.65 (narrower in the opening zoom, under START).
-// - 0x1E, Bumper Balls: the sea's far edge, 1.6, its sea widened.
 // - 0x1F, Tightrope Treachery: the sea's far edge under the sky, 1.8.
 // - 0x23, Crane Game: the cabinet's back wall, 1.6.
 // - 0x24, Flower Shower: the field's edge, 2.15.
@@ -98,9 +99,8 @@ typedef struct {
 } ShortScene;
 
 static const ShortScene short_scenes[] = {
-    { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f }, { 0x12, 2.05f }, { 0x17, 1.85f }, { 0x1A, 1.55f },
-    { 0x1B, 1.65f }, { 0x1C, 2.65f }, { 0x1E, 1.6f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f },
-    { 0x26, 1.55f }, { 0x2A, 1.7f },
+    { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f }, { 0x12, 2.05f }, { 0x17, 1.85f }, { 0x1C, 2.65f },
+    { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f }, { 0x2A, 1.7f },
 };
 
 // The scenes whose 3D in the screen's bottom lines shows what a TV's overscan hid, by their overlay: the engine cuts
@@ -124,6 +124,40 @@ static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x77, 0x78, 0x7B, 0x7C, 0x7D, 0x80 };
 
 static void face_lift_wire_forgotten(void);
+
+// What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
+// its 4:3 size and place, and a wipe covers the window.
+// - Carried: 0x81, the title, whose picture is white at both edges from top to bottom: the engine's src/hud.cpp (the
+//   native recomp_hud_picture_sides) carries the picture's edges out to the window's sides.
+// - Zoomed: 0x21, Tipsy Tourney, whose clouds behind its four views, a pattern with nothing in it to keep whole, are a
+//   picture of the screen's size its own code draws (func_800F8500_TipsyTourney, in strips): us.toml's hooks there have
+//   the engine's src/hud.cpp zoom it about the screen's middle until it reaches the window's sides
+//   (mp_hud_zoomed_picture_start and _end), its top and bottom cut off by as much, and the views stay 4:3 over it
+//   (widescreen_tipsy_clouds, below). As the boards' maps, only while Settings > Graphics > 2D Backgrounds is on Zoom
+//   to Fill.
+#define SIDES_BLACK 0
+#define SIDES_CARRIED 1
+#define SIDES_FILLED 2
+static const u8 overlays_sides_carried[] = { 0x81 };
+
+void recomp_hud_picture_sides(s32 sides);
+s32 recomp_zoom_2d_backgrounds(void);
+
+// The sides of the overlay playing (overlays_sides_carried).
+static s32 overlay_sides = SIDES_BLACK;
+
+// A scene whose 320x240 picture is zoomed out to the window's sides while its picture stays 4:3 for what is drawn
+// over it (Tipsy Tourney's clouds) tells this as it draws it: the engine's board_back.h's board_back_zoom_held, and its sides the map's to src/hud.cpp.
+void widescreen_backdrop_zoomed(s32 zoomed) {
+    board_back_zoom_held(zoomed);
+    recomp_hud_picture_sides(zoomed ? SIDES_FILLED : overlay_sides);
+}
+
+// Tipsy Tourney's clouds about to be drawn (us.toml's hook on func_800F8500_TipsyTourney): zoomed past 4:3 while the
+// setting says so.
+void widescreen_tipsy_clouds(void) {
+    widescreen_backdrop_zoomed(recomp_zoom_2d_backgrounds());
+}
 
 s32 widescreen_current_overlay(void) {
     return current_overlay;
@@ -164,6 +198,13 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     camera_view_border_bottom(border_bottom);
+    overlay_sides = SIDES_BLACK;
+    for (i = 0; i < sizeof(overlays_sides_carried); i++) {
+        if (overlays_sides_carried[i] == overlay) {
+            overlay_sides = SIDES_CARRIED;
+        }
+    }
+    widescreen_backdrop_zoomed(FALSE);
 }
 
 // The sprites the sprite manager has loaded, each's first frame's texels first.

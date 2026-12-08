@@ -105,8 +105,12 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   sides: `patches/background.c`'s `background_zoomed_to_sides`, and every board overlay's, 0x36 on, while Settings →
   Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`), and its 3D and the HUD keep inside 4:3 with it
   (`board_back.c`), as they do in a scene the game draws at 4:3 (Buried Treasure, Treasure Divers, Face Lift, Tipsy Tourney, Deep Sea
-  Divers, the boot logos, the title: `patches/widescreen.c`'s list). A minigame whose 3D ends short of a wide window's edges (Mario
-  Bandstand's stage, Hammer Drop's sea) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
+  Divers, the boot logos, the title: `patches/widescreen.c`'s list). Two of those still fill the window's sides: the title
+  carries its picture's white edges out to them (the engine's `recomp_hud_picture_sides`, through its fades too), and
+  Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its 4:3 views
+  (us.toml's hooks on `func_800F8500_TipsyTourney`, the engine's `mp_hud_zoomed_picture_start` and `_end`), with the 2D
+  Backgrounds setting; the engine's `camera_view.c` keeps the views' scissors at 4:3 then, and a wipe covers the window. A minigame whose 3D ends short of a wide window's edges (Mario
+  Bandstand's stage, Crane Game's cabinet) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
   black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
   more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the
   window's sides there and the characters and names smeared across them. On a Bowser Space, Bowser's board of events, which the
