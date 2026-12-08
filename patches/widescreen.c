@@ -1509,9 +1509,10 @@ void widescreen_coin_block_stage(omObjData* stage) {
 // it showed the same black past them at 16:9. Its file (0x270000) is another one, though: its VTX1's scale is 0.88175
 // and its root node moves it by (-219.2, 413.3, -204.9), so the game keeps the corners as round(VTX1 x 0.88175), not
 // Blitz's numbers, and in an order of its own. So find each quad by its four corners (in any order, a unit either way)
-// among the vertices the model's lists draw from, and carry its outer corners as far as Blitz's in the world (walls
-// from y -500 to 1700, the left wall to z 2100, the back wall and the lower ground to x 2700; Bash's static camera
-// sees black nowhere past them up to 32:9), with texture coordinates carried on from the quad's own. Once moved, a
+// among the vertices the model's lists draw from, and carry its outer corners out, with texture coordinates carried
+// on from the quad's own: in the world the walls from y -500 up to 4000, the left wall on to z 6000, and the back
+// wall and the lower ground on to x 2700, so 32:9 shows none of their ends. At 21:9 and 32:9 the left wall, carried
+// on toward the camera, was cut along Bash's near plane as well, which near_plane.c holds in. Once moved, a
 // quad's corners no longer match, so a second run changes nothing. us.toml calls this from the stage's setup
 // (func_800FDCF8_CoinBlockBash) once it has loaded the stage into model[0].
 typedef struct {
@@ -1526,11 +1527,11 @@ static const StageQuad coin_block_bash_quads[] = {
     // The left wall, x -340 (-560 in the world), on toward the camera and up and down.
     { 2, 1,
       { { -340, 851, -344 }, { -340, 851, 893 }, { -340, -417, 893 }, { -340, -417, -344 } },
-      { { -340, 1287, -344 }, { -340, 1287, 2305 }, { -340, -913, 2305 }, { -340, -913, -344 } } },
+      { { -340, 3587, -344 }, { -340, 3587, 6205 }, { -340, -913, 6205 }, { -340, -913, -344 } } },
     // The back wall, z -344 (-549 in the world), on to the right and up and down.
     { 0, 1,
       { { 900, 851, -344 }, { -340, 851, -344 }, { -340, -417, -344 }, { 900, -417, -344 } },
-      { { 2919, 1287, -344 }, { -340, 1287, -344 }, { -340, -913, -344 }, { 2919, -913, -344 } } },
+      { { 2919, 3587, -344 }, { -340, 3587, -344 }, { -340, -913, -344 }, { 2919, -913, -344 } } },
     // The lower ground right of the field, y -742 (-328 in the world), on to the right.
     { 0, 2,
       { { 1119, -741, 955 }, { 1410, -742, 955 }, { 1411, -742, -365 }, { 1119, -742, -368 } },
