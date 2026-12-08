@@ -1545,6 +1545,158 @@ void widescreen_coin_block_stage(omObjData* stage) {
     }
 }
 
+// Coin Block Bash (overlay 0x15) stands on the same stage as Blitz, the same walls and lower ground in the world, so
+// it showed the same black past them at 16:9. Its file (0x270000) is another one, though: its VTX1's scale is 0.88175
+// and its root node moves it by (-219.2, 413.3, -204.9), so the game keeps the corners as round(VTX1 x 0.88175), not
+// Blitz's numbers, and in an order of its own. So find each quad by its four corners (in any order, a unit either way)
+// among the vertices the model's lists draw from, and carry its outer corners out, with texture coordinates carried
+// on from the quad's own: in the world the walls from y -500 up to 4000, the left wall on to z 6000, and the back
+// wall and the lower ground on to x 2700, so 32:9 shows none of their ends. At 21:9 and 32:9 the left wall, carried
+// on toward the camera, was cut along Bash's near plane as well, which near_plane.c holds in. Once moved, a
+// quad's corners no longer match, so a second run changes nothing. us.toml calls this from the stage's setup
+// (func_800FDCF8_CoinBlockBash) once it has loaded the stage into model[0].
+typedef struct {
+    // The plane's two axes the texture runs along (0 x, 1 y, 2 z).
+    u8 u;
+    u8 v;
+    s16 from[4][3];
+    s16 to[4][3];
+} StageQuad;
+
+static const StageQuad coin_block_bash_quads[] = {
+    // The left wall, x -340 (-560 in the world), on toward the camera and up and down.
+    { 2, 1,
+      { { -340, 851, -344 }, { -340, 851, 893 }, { -340, -417, 893 }, { -340, -417, -344 } },
+      { { -340, 3587, -344 }, { -340, 3587, 6205 }, { -340, -913, 6205 }, { -340, -913, -344 } } },
+    // The back wall, z -344 (-549 in the world), on to the right and up and down.
+    { 0, 1,
+      { { 900, 851, -344 }, { -340, 851, -344 }, { -340, -417, -344 }, { 900, -417, -344 } },
+      { { 2919, 3587, -344 }, { -340, 3587, -344 }, { -340, -913, -344 }, { 2919, -913, -344 } } },
+    // The lower ground right of the field, y -742 (-328 in the world), on to the right.
+    { 0, 2,
+      { { 1119, -741, 955 }, { 1410, -742, 955 }, { 1411, -742, -365 }, { 1119, -742, -368 } },
+      { { 1119, -741, 955 }, { 2919, -742, 955 }, { 2919, -742, -365 }, { 1119, -742, -368 } } },
+};
+
+// Whether the vertex is at the corner, a unit either way.
+static s32 stage_corner_at(const unk2C0C0StructE0* v, const s16* corner) {
+    s32 d0 = v->unk_00 - corner[0];
+    s32 d1 = v->unk_02 - corner[1];
+    s32 d2 = v->unk_04 - corner[2];
+
+    return d0 >= -1 && d0 <= 1 && d1 >= -1 && d1 <= 1 && d2 >= -1 && d2 <= 1;
+}
+
+static s16 stage_s16(f32 x) {
+    x = x < 0.0f ? x - 0.5f : x + 0.5f;
+    return x < -32768.0f ? -32768 : x > 32767.0f ? 32767 : (s16)x;
+}
+
+// The quad's corners at buffer[0..3], the one at each of its corners in which[], if they are there.
+static s32 stage_quad_at(const unk2C0C0StructE0* buffer, const StageQuad* quad, s32 which[4]) {
+    s32 used = 0;
+    s32 k;
+    s32 n;
+
+    for (k = 0; k < 4; k++) {
+        for (n = 0; n < 4; n++) {
+            if (!(used & (1 << n)) && stage_corner_at(&buffer[n], quad->from[k])) {
+                break;
+            }
+        }
+        if (n == 4) {
+            return 0;
+        }
+        used |= 1 << n;
+        which[k] = n;
+    }
+    return 1;
+}
+
+static void stage_quad_moved(unk2C0C0StructE0* buffer, const StageQuad* quad, const s32 which[4]) {
+    f32 p[3][2];
+    f32 st[3][2];
+    f32 det;
+    s32 k;
+    s32 n;
+
+    // The texture's s and t as s = a u + b v + c over the quad's plane, from three of its corners.
+    for (k = 0; k < 3; k++) {
+        const unk2C0C0StructE0* v = &buffer[which[k]];
+        const s16 at[3] = { v->unk_00, v->unk_02, v->unk_04 };
+
+        p[k][0] = at[quad->u];
+        p[k][1] = at[quad->v];
+        st[k][0] = v->unk_08;
+        st[k][1] = v->unk_0A;
+    }
+    det = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+    if (det == 0.0f) {
+        return;
+    }
+    for (k = 0; k < 4; k++) {
+        unk2C0C0StructE0* v = &buffer[which[k]];
+        f32 du = quad->to[k][quad->u] - p[0][0];
+        f32 dv = quad->to[k][quad->v] - p[0][1];
+        // (du, dv) in the corners' frame: du = x (p1 - p0).u + y (p2 - p0).u, and the same for v.
+        f32 x = (du * (p[2][1] - p[0][1]) - dv * (p[2][0] - p[0][0])) / det;
+        f32 y = (dv * (p[1][0] - p[0][0]) - du * (p[1][1] - p[0][1])) / det;
+        f32 s[2];
+
+        for (n = 0; n < 2; n++) {
+            s[n] = st[0][n] + x * (st[1][n] - st[0][n]) + y * (st[2][n] - st[0][n]);
+        }
+        v->unk_00 = quad->to[k][0];
+        v->unk_02 = quad->to[k][1];
+        v->unk_04 = quad->to[k][2];
+        v->unk_08 = stage_s16(s[0]);
+        v->unk_0A = stage_s16(s[1]);
+    }
+}
+
+void widescreen_coin_block_bash_stage(omObjData* stage) {
+    unk2C0C0StructC0* data = D_800F2B7C[stage->model[0]].unk_6C;
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 w;
+    u32 q;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = skate_lava_vertices(data);
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (q = 0; q < ARRAY_COUNT(coin_block_bash_quads); q++) {
+            for (w = 0; w + 4 <= count; w++) {
+                s32 which[4];
+
+                if (stage_quad_at(&buffer[w], &coin_block_bash_quads[q], which)) {
+                    for (k = 0; k < 4; k++) {
+                        which[k] += w;
+                    }
+                    stage_quad_moved(buffer, &coin_block_bash_quads[q], which);
+                    break;
+                }
+            }
+        }
+    }
+}
+
 // Mini-Game Island's top HUD (func_8005608C for portrait/lives, func_80056380 for coins) places its left and right
 // groups at fixed 4:3 x coordinates. Reposition them each frame from their updater loops (func_80055D28, func_80055E08)
 // by how much wider the picture is past 4:3 on each side, capped at 42 (0x2A) so the portrait center stays at x >= 0
