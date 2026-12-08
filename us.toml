@@ -1259,3 +1259,9 @@ text = "{ void widescreen_credits_stars_killed(uint8_t*, recomp_context*); recom
 func = "func_8006677C"
 before_vram = 0x800669B8
 text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r18; widescreen_credits_stars_drawn(rdram, &c); }"
+
+# Bowser Space roulette: park the selector off-screen past the widescreen right edge until it slides in.
+[[patches.hook]]
+func = "func_800499CC"
+before_vram = 0x80049DCC
+text = "{ void widescreen_bowser_roulette_park_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bowser_roulette_park_offscreen(rdram, &c); }"

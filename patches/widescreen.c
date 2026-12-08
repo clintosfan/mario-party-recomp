@@ -1780,3 +1780,30 @@ void widescreen_credits_stars_drawn(Gfx** gfx, u8* sprite) {
     func_80068410(gfx, sprite);
     *x = at;
 }
+
+extern void func_8004858C(void* obj);
+
+// Keep the Bowser Space roulette selector off-screen in widescreen until it slides in.
+void widescreen_bowser_roulette_park_offscreen(void) {
+    f32 aspect = mp_aspect_ratio();
+    if (aspect <= (4.0f / 3.0f) + 0.001f) {
+        return;
+    }
+
+    u8* obj = *(u8**)0x800D66F0;
+    if (obj == NULL) {
+        return;
+    }
+
+    // Extra visible pixels past the 4:3 right edge (plus margin), rounded up to a 16px slide step.
+    f32 extra_px = (120.0f * aspect) - 160.0f;
+    s32 steps = (s32)((extra_px + 63.0f) / 16.0f);
+    f32 offset = (f32)(steps * 16);
+
+    // Step once in state 0 (which adds 16.0f) so all roulette windows and sprites move off-screen,
+    // then return to state 3 (waiting) until func_80049E60 triggers the slide-in.
+    *(f32*)(obj + 0x1C) = -offset - 16.0f;
+    *(u8*)(obj + 0x4C) = 0;
+    func_8004858C(obj);
+    *(u8*)(obj + 0x4C) = 3;
+}
