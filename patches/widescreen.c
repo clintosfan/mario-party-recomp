@@ -147,8 +147,7 @@ s32 recomp_zoom_2d_backgrounds(void);
 static s32 overlay_sides = SIDES_BLACK;
 
 // A scene whose 320x240 picture is zoomed out to the window's sides while its picture stays 4:3 for what is drawn
-// over it (Tipsy Tourney's clouds, and a board's opening scene, where the order of play is decided) tells this as it draws
-// it: the engine's board_back.h's board_back_zoom_held, and its sides the map's to src/hud.cpp.
+// over it (Tipsy Tourney's clouds) tells this as it draws it: the engine's board_back.h's board_back_zoom_held, and its sides the map's to src/hud.cpp.
 void widescreen_backdrop_zoomed(s32 zoomed) {
     board_back_zoom_held(zoomed);
     recomp_hud_picture_sides(zoomed ? SIDES_FILLED : overlay_sides);
