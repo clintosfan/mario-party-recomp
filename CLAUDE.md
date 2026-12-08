@@ -108,7 +108,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   Bandstand's stage, Hammer Drop's sea) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
   black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
   more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the
-  window's sides there and the characters and names smeared across them.
+  window's sides there and the characters and names smeared across them. On a Bowser Space, Bowser's board of events, which the
+  game keeps just past 4:3's right edge while he talks, starts as much further right as a wide window reaches past it,
+  so it slides in from past the window's edge (`widescreen_bowser_roulette_park_offscreen`, the slide ending where the
+  game's does).
 - **The survey.** `patches/survey.c`, `src/game/survey.cpp` and `tools/survey.js` let a plan send the game to any
   overlay (a board, a minigame, a menu) the way the game goes there, for the shader list and the plays
   (`docs/web.md`). Overlay indices are the decomp's (`lib/marioparty/src/overlays`).
