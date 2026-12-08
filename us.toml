@@ -1265,3 +1265,16 @@ text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp
 func = "func_800499CC"
 before_vram = 0x80049DCC
 text = "{ void widescreen_bowser_roulette_park_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bowser_roulette_park_offscreen(rdram, &c); }"
+
+# Tipsy Tourney's clouds zoomed out to a wide window's sides behind its 4:3 views (patches/widescreen.c,
+# widescreen_tipsy_clouds): the function that draws them as a 320x240 picture in strips, straight into the display list
+# whose head is at 0x800F37DC, as it starts and at its epilogue. The engine's src/hud.cpp zooms the commands it wrote.
+[[patches.hook]]
+func = "func_800F8500_TipsyTourney"
+before_vram = 0x800F8500
+text = "{ void widescreen_tipsy_clouds(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tipsy_clouds(rdram, &c); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800F37DC); }"
+
+[[patches.hook]]
+func = "func_800F8500_TipsyTourney"
+before_vram = 0x800F87D0
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800F37DC); }"
