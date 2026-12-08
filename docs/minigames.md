@@ -24,13 +24,13 @@ issues.
 | Buried Treasure (0x03) | 4:3: the dirt is a screen-sized picture the digging edits | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Buried+Treasure%22) |
 | Treasure Divers (0x04) | 4:3: the 2D sea picture ends at 4:3 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Treasure+Divers%22) |
 | Shell Game (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shell+Game%22) |
-| Hot Bob-omb (0x07) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
+| Hot Bob-omb (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
 | Pipe Maze (0x09) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pipe+Maze%22) |
 | Ghost Guess (0x0A) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Ghost+Guess%22) |
 | Musical Mushroom (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Musical+Mushroom%22) |
 | Pedal Power (0x0C) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pedal+Power%22) |
 | Crazy Cutter (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crazy+Cutter%22) |
-| Face Lift (0x0E) | 4:3: backdrop and 2D hands end at 4:3 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
+| Face Lift (0x0E) | narrower: 2.6 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
 | Whack-a-Plant (0x0F) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Whack-a-Plant%22) |
 | Bash 'n' Cash (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bash+%27n%27+Cash%22) |
 | Bowl Over (0x11) | narrower: 3.1 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bowl+Over%22) |
