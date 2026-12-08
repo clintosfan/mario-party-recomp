@@ -63,10 +63,10 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its
 //   horizon and reef no longer meeting the 3D's. Their sides stay black: the picture's edges are islands and reef, not
 //   a colour to carry out, and zoomed its horizon would leave the 3D's.
-// - 0x21, Tipsy Tourney: its clouds are a 2D picture of the screen's size behind the four players' views, and they
-//   and the paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the
-//   views' 3D. The views and the lines stay at 4:3, and the clouds alone are zoomed out to the window's sides
-//   (overlays_sides_zoomed, below).
+// - 0x21, Tipsy Tourney: its clouds are a map of the screen's size behind the four players' views, and they and the
+//   paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the views' 3D.
+//   The views and the lines stay at 4:3, and the clouds alone are zoomed out to the window's sides
+//   (overlays_held_zoomed, below).
 // - 0x81, the title: its picture, the logo and the characters on white, is a 2D picture of the screen's size.
 //   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is. Its sides
 //   are white from top to bottom, and carried out to the window's (overlays_sides_carried, below).
