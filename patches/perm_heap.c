@@ -6,7 +6,7 @@
 //
 // The game checks no allocation's result. When HuMemDirectMalloc returned NULL, its callers wrote their headers and
 // data from address 0 on: the 16 bytes func_800236A4 writes before a block landed at 0x10010 for a 0x10000 one, a
-// fault (SIGSEGV) on Linux and, on Windows, a game that went on with nothing drawn. That happened as a party ended:
+// fault on Windows and Linux both (an access violation, SIGSEGV). That happened as a party ended:
 // the ending (func_800FB648, overlay 0x41) kills 266 of the party's blocks, which the game frees only a few frames
 // later (func_80023888 and func_800237BC, src/engine/mallocblock.c, as the gfx process runs), and then, in the same
 // turn, without yielding to the gfx process, creates seven 64 KiB models (MBModelCreate(0x25)). The first of them
