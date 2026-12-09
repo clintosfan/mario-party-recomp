@@ -62,6 +62,8 @@
 00404241 00800cff fcff97ff ff2dfeff 0ccb540b
 00404241 00808cff fcff97ff ff2cfe7f 0ccb760b
 00404241 00808cff fcff97ff ff2cfe7f 04cb760b
+# Missed by plays of chrome main 677c1c3, firefox main 677c1c3, chrome Pages, main 677c1c3.
+00404241 00800cff fcff97ff ff2cfe7f 0ccb540b
 section RulesBoard
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
