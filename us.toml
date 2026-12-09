@@ -253,6 +253,11 @@ text = "{ void mp_instructions_cloud(uint8_t*, gpr); mp_instructions_cloud(rdram
 
 [[patches.hook]]
 func = "func_800F6B14_MinigameInstructions"
+before_vram = 0x800F6C6C
+text = "{ gpr mp_instructions_cloud_step(uint8_t*, gpr); ctx->r18 = mp_instructions_cloud_step(rdram, ctx->r18); }"
+
+[[patches.hook]]
+func = "func_800F6B14_MinigameInstructions"
 before_vram = 0x800F6CFC
 text = "{ void mp_instructions_cloud_end(uint8_t*); mp_instructions_cloud_end(rdram); }"
 

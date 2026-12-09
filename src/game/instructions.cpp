@@ -14,6 +14,7 @@
 // a form other than the cloud. The game's own flags are left as they are, so what its processes show and hide in
 // that time is theirs once the cloud is over. A 4:3 picture is the same, as nothing but the cloud is in it then.
 
+#include <cstring>
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
 
@@ -52,4 +53,21 @@ extern "C" gpr mp_instructions_form_flags(uint8_t* rdram, gpr flags, gpr form) {
         return flags;
     }
     return (int32_t)form == cloud ? flags : (flags | HIDDEN);
+}
+
+namespace mp_display_list {
+    float picture_aspect();
+}
+
+// mp_instructions_cloud_step(step): scales the cloud's per-frame growth during its 19-frame flip
+// (from scale 2.1 to 4.0 in 4:3) so it covers the full width in widescreen without popping.
+extern "C" gpr mp_instructions_cloud_step(uint8_t* rdram, gpr step) {
+    float ratio = mp_display_list::picture_aspect() / (4.0f / 3.0f);
+    if (ratio <= 1.0f) {
+        return step;
+    }
+    float scaled = (4.0f * ratio - 2.1f) / 19.0f;
+    uint32_t bits;
+    std::memcpy(&bits, &scaled, sizeof(bits));
+    return (gpr)(int32_t)bits;
 }
