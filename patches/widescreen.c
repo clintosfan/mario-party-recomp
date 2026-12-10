@@ -38,8 +38,6 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
     camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
-    // TEST: true bilinear for the 3D of Bombs Away (0x22) and Shy Guy Says (0x28).
-    gEXForceTrueBilerp((*gfx)++, ((current_overlay == 0x22) || (current_overlay == 0x28)) ? G_EX_BILERP_ALL : G_EX_BILERP_NONE);
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 }
 
@@ -49,6 +47,8 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     // @recomp The whole screen, or the border, to the window's edges, and a split screen's piece to the window's side; a
     // bottom at the screen's last line (239, Tightrope Treachery's) as the screen's bottom.
     camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
+    // @recomp A sea's 3D drawn with true bilinear (sea_filter.c).
+    sea_filter_models(gfx);
 }
 
 // The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls

@@ -935,6 +935,13 @@ func = "func_8002D614"
 before_vram = 0x8002DA80
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800F37DC); }"
 
+# A sea's true bilinear off as its camera's models are all drawn (patches/sea_filter.c): func_8002D614's last call
+# (func_80061264, at 0x8002DC48), its display list's next command at 0x800F37DC.
+[[patches.hook]]
+func = "func_8002D614"
+before_vram = 0x8002DC48
+text = "{ void sea_filter_models_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; sea_filter_models_drawn(rdram, ctx); *ctx = saved; }"
+
 # A model's texture scrolled (model_ids.cpp, mp_model_scrolled, says why): func_80027C1C(model, u, v, width, height)
 # moves the texture coordinates of the model in slot a0 (the same slot as func_800247FC's s1) on by u and v, wrapped at
 # the texture's width (a3) and height (at 0x10 of the stack), in texels. The opening's green-screen intro scrolls its
