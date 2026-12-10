@@ -36,6 +36,6 @@ RECOMP_PATCH void OvlLoad(s32 overlayIndex) {
     cast_aways_overlay(overlayIndex);
     // @recomp Whether its camera's near plane is moved closer (near_plane.c).
     near_plane_overlay(overlayIndex);
-    // @recomp Whether a sea's average texture is drawn bilerp, with true bilinear (sea_filter.c).
+    // @recomp Whether its sea is drawn with true bilinear (sea_filter.c).
     sea_filter_overlay(overlayIndex);
 }

@@ -47,8 +47,6 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     // @recomp The whole screen, or the border, to the window's edges, and a split screen's piece to the window's side; a
     // bottom at the screen's last line (239, Tightrope Treachery's) as the screen's bottom.
     camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
-    // @recomp A sea's 3D drawn with true bilinear (sea_filter.c).
-    sea_filter_models(gfx);
 }
 
 // The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls

@@ -38,8 +38,7 @@ void cast_aways_overlay(s32 overlay);
 // Whether the overlay that loads moves its camera's near plane closer (near_plane.c).
 void near_plane_overlay(s32 overlay);
 
-// Whether the overlay that loads is a sea drawn with true bilinear, and that filter from its models' start (sea_filter.c).
+// Whether the overlay that loads draws its sea, a sprite as wide as the screen, with true bilinear (sea_filter.c).
 void sea_filter_overlay(s32 overlay);
-void sea_filter_models(Gfx** gfx);
 
 #endif

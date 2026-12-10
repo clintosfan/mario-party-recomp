@@ -95,10 +95,13 @@ func = "func_80064B70"
 before_vram = 0x80064B70
 text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 
+# Each also has a sea's sprite drawn with true bilinear (patches/sea_filter.c): sea_filter_sprite, given
+# func_80068410's own arguments (gfx, sprite), before the HUD's start writes anything, and sea_filter_sprite_drawn, given
+# its gfx (s5), after the HUD's end.
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80068410
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
+text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
 
 [[patches.hook]]
 func = "func_80068410"
@@ -108,7 +111,7 @@ text = "{ float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80069358
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void sea_filter_sprite_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; sea_filter_sprite_drawn(rdram, ctx); *ctx = saved; }"
 
 # The game's big messages' letters out to the window's edges (lib/mario-party-engine/src/hud.cpp says how): the group
 # its message module makes for a message's letters (GMesFontCreate, 0x800767B4, has the group's index in v0 once it
@@ -941,13 +944,6 @@ text = "{ gpr mp_model_push(uint8_t*, gpr, int32_t, gpr, int32_t, gpr, int32_t);
 func = "func_8002D614"
 before_vram = 0x8002DA80
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800F37DC); }"
-
-# A sea's true bilinear off as its camera's models are all drawn (patches/sea_filter.c): func_8002D614's last call
-# (func_80061264, at 0x8002DC48), its display list's next command at 0x800F37DC.
-[[patches.hook]]
-func = "func_8002D614"
-before_vram = 0x8002DC48
-text = "{ void sea_filter_models_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; sea_filter_models_drawn(rdram, ctx); *ctx = saved; }"
 
 # A model's texture scrolled (model_ids.cpp, mp_model_scrolled, says why): func_80027C1C(model, u, v, width, height)
 # moves the texture coordinates of the model in slot a0 (the same slot as func_800247FC's s1) on by u and v, wrapped at
