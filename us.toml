@@ -1301,3 +1301,19 @@ text = "{ void widescreen_tipsy_clouds(uint8_t*, recomp_context*); recomp_contex
 func = "func_800F8500_TipsyTourney"
 before_vram = 0x800F87D0
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800F37DC); }"
+
+# Results Screen (0x7C): scale character row slide-out and slide-in amplitude by aspect ratio so rows clear widescreen edges (#381).
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F91DC
+text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F980C
+text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F99D0
+text = "{ void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, 0x800F99D0, 0); mp_hud_cursor_at(rdram, 0x800F99D0, 2); }"
