@@ -1183,3 +1183,14 @@ void widescreen_skate_lava(omObjData* camera) {
 f32 widescreen_skate_goal_reach(void) {
     return 3000.0f * skate_lava_factor();
 }
+
+// Mushroom Shop: the item/board price label is parked at x = 320 (4:3's right edge) while the camera pans back to the
+// counter, then slides in to x = 180 over 10 frames. In widescreen, 320 is inside the picture, so park it past the
+// wider right edge and start the 10-frame slide from there.
+f32 widescreen_shop_label_right(void) {
+    f32 aspect = mp_aspect_ratio();
+    if (aspect <= 4.0f / 3.0f) {
+        return 320.0f;
+    }
+    return 160.0f + 120.0f * aspect + 2.0f;
+}
