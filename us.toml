@@ -95,10 +95,13 @@ func = "func_80064B70"
 before_vram = 0x80064B70
 text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 
+# Each also has a sea's sprite drawn with true bilinear (patches/sea_filter.c): sea_filter_sprite, given
+# func_80068410's own arguments (gfx, sprite), before the HUD's start writes anything, and sea_filter_sprite_drawn, given
+# its gfx (s5), after the HUD's end.
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80068410
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
+text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
 
 [[patches.hook]]
 func = "func_80068410"
@@ -108,7 +111,7 @@ text = "{ float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80069358
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void sea_filter_sprite_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; sea_filter_sprite_drawn(rdram, ctx); *ctx = saved; }"
 
 # The game's big messages' letters out to the window's edges (lib/mario-party-engine/src/hud.cpp says how): the group
 # its message module makes for a message's letters (GMesFontCreate, 0x800767B4, has the group's index in v0 once it
@@ -184,6 +187,14 @@ func = "func_800F6F20_BobsledRun"
 before_vram = 0x800F7858
 text = "{ void widescreen_bobsled_racers(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bobsled_racers(rdram, ctx); *ctx = saved; }"
 
+# The minigame roulette's banner bobbed a quarter pixel at a time (patches/roulette_banner.c, roulette_banner_bob):
+# called once its frame function has placed its two sprite groups, after its last call to place one, with the banner's
+# object, which s0 holds.
+[[patches.hook]]
+func = "func_8004720C"
+before_vram = 0x80047338
+text = "{ void roulette_banner_bob(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; roulette_banner_bob(rdram, ctx); *ctx = saved; }"
+
 # Tug o' War's sun, a list of one texture rectangle per texel row that func_800FAE90_TugOWar builds at a0 and ends
 # with v1 at its end command (after it, before it restores ra), unpaired from the last frame's while its rows change
 # size (src/game/tug_o_war_sun.cpp says why).
@@ -250,6 +261,13 @@ text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_si
 func = "func_800F6B14_MinigameInstructions"
 before_vram = 0x800F6B7C
 text = "{ void mp_instructions_cloud(uint8_t*, gpr); mp_instructions_cloud(rdram, ctx->r2); }"
+
+# And its cloud grown further in a picture wider than 4:3, to cover it: where the setup has set the step it grows by
+# in each frame of its turn (s2, 0.1's bits), just before the turn's loop (L_800F6C88).
+[[patches.hook]]
+func = "func_800F6B14_MinigameInstructions"
+before_vram = 0x800F6C6C
+text = "{ gpr mp_instructions_cloud_step(uint8_t*, gpr); ctx->r18 = mp_instructions_cloud_step(rdram, ctx->r18); }"
 
 [[patches.hook]]
 func = "func_800F6B14_MinigameInstructions"
@@ -1289,7 +1307,35 @@ func = "func_800F8500_TipsyTourney"
 before_vram = 0x800F87D0
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800F37DC); }"
 
-# Face Lift (0x0E): keep the winning camera in CAMERA_VIEW_SPLIT until the 20-frame lerp actually starts, and scale its starting vtrans.x around 640 to match the widened quadrant (#375).
+# Results Screen (0x7C): scale character row slide-out and slide-in amplitude by aspect ratio so rows clear widescreen edges (#381).
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F91DC
+text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F980C
+text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+
+[[patches.hook]]
+func = "func_800F90A4_UnknownResultsScreen"
+before_vram = 0x800F99D0
+text = "{ void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, 0x800F99D0, 0); mp_hud_cursor_at(rdram, 0x800F99D0, 2); }"
+
+# Mushroom Shop item/board price label parked past the widescreen right edge while the camera pans, and slid in from
+# there over the same 10 frames (patches/widescreen.c, widescreen_shop_label_right).
+[[patches.hook]]
+func = "func_800F76A0_MushroomShop"
+before_vram = 0x800F7D74
+text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { c.r4 = (int32_t)(int16_t)MEM_HU(0x66, ctx->r29); c.r5 = 0; c.r6 = (int32_t)c.f0.fl; c.r7 = MEM_H(0x16, ctx->r20); func_80066DC4(rdram, &c); } }"
+
+[[patches.hook]]
+func = "func_800F76A0_MushroomShop"
+before_vram = 0x800F7E50
+text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { ctx->f20.fl = c.f0.fl; ctx->f22.fl = (c.f0.fl - 180.0f) / 10.0f; } }"
+
+# Face Lift (0x0E): keep the winning camera in CAMERA_VIEW_SPLIT until the 20-frame lerp actually starts, and scale its starting vtrans.x around 640 to match the widened quadrant, capped at the 2.6:1 Face Lift is drawn at (#375).
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F720C
@@ -1298,4 +1344,4 @@ text = "{ if ((MEM_BU(0x4E, ctx->r19) < 0x14) && ((MEM_W(0x10, ctx->r19) & 1) ==
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F72E0
-text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * mp_picture_widening(); }"
+text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = mp_picture_widening(); if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
