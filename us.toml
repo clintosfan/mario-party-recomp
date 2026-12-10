@@ -1322,3 +1322,15 @@ text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *c
 func = "func_800F90A4_UnknownResultsScreen"
 before_vram = 0x800F99D0
 text = "{ void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, 0x800F99D0, 0); mp_hud_cursor_at(rdram, 0x800F99D0, 2); }"
+
+# Mushroom Shop item/board price label parked past the widescreen right edge while the camera pans, and slid in from
+# there over the same 10 frames (patches/widescreen.c, widescreen_shop_label_right).
+[[patches.hook]]
+func = "func_800F76A0_MushroomShop"
+before_vram = 0x800F7D74
+text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { c.r4 = (int32_t)(int16_t)MEM_HU(0x66, ctx->r29); c.r5 = 0; c.r6 = (int32_t)c.f0.fl; c.r7 = MEM_H(0x16, ctx->r20); func_80066DC4(rdram, &c); } }"
+
+[[patches.hook]]
+func = "func_800F76A0_MushroomShop"
+before_vram = 0x800F7E50
+text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { ctx->f20.fl = c.f0.fl; ctx->f22.fl = (c.f0.fl - 180.0f) / 10.0f; } }"
