@@ -92,7 +92,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `src/hud.cpp`, and its hooks in the wipe module draw a wipe's colour (an iris's black, a fade) to them too, through
   its `src/wipe.cpp`; on a minigame's instructions screen `patches/instructions.c` carries its strips of cloud on past
   4:3 with a copy of each on either side and `src/game/instructions.cpp` hides the players and props waiting left of
-  4:3 while its cloud grows out of black, and in Piranha's Pursuit `patches/widescreen.c` widens the ground, one mesh
+  4:3 while its cloud grows out of black and grows the cloud on to cover a wider picture, and in Piranha's Pursuit `patches/widescreen.c` widens the ground, one mesh
   only a little wider than 4:3's view, and copies its trees and bushes a ring's width to each side of the 3000 the game
   keeps them in, and shows its obstacles (vines, logs, boulders) out to the wider picture's edges, past the 1300 from
   the scroll the game hides them beyond. RT64 carries a model's matrices and a tile's scroll on between the game's frames, but not texture
