@@ -13,7 +13,14 @@
 // where it has loaded a form's flags (the word at 0x20) and tests their 0x4, a hidden form's: the flags with 0x4 for
 // a form other than the cloud. The game's own flags are left as they are, so what its processes show and hide in
 // that time is theirs once the cloud is over. A 4:3 picture is the same, as nothing but the cloud is in it then.
+//
+// The cloud grows to 2.1 times its size by 0.2 a frame, then by 0.1 a frame (s2, set at 0x800F6C64) while it turns
+// over in 19 frames, to 4.0, which covers 4:3 and no more: a wider picture showed black past its edge in the bottom
+// right corner. mp_instructions_cloud_step, hooked where the setup has set that step, makes the turn end at 4.0 times
+// how many times wider than 4:3 the picture is (5.33 at 16:9), in the same 19 frames; at 4:3 the step is the game's.
+// Nothing sets the scale after the turn, so the cloud stays that size until the sky fades in.
 
+#include <cstring>
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
 
@@ -52,4 +59,19 @@ extern "C" gpr mp_instructions_form_flags(uint8_t* rdram, gpr flags, gpr form) {
         return flags;
     }
     return (int32_t)form == cloud ? flags : (flags | HIDDEN);
+}
+
+// lib/mario-party-engine's src/aspect_ratio.cpp: how many times wider than 4:3 the picture is, 1 at 4:3.
+extern "C" float mp_picture_widening();
+
+// mp_instructions_cloud_step(step): the step (a float's bits) the cloud grows by in each frame of its turn.
+extern "C" gpr mp_instructions_cloud_step(uint8_t* rdram, gpr step) {
+    float ratio = mp_picture_widening();
+    if (ratio <= 1.0f) {
+        return step;
+    }
+    float scaled = (4.0f * ratio - 2.1f) / 19.0f;
+    uint32_t bits;
+    std::memcpy(&bits, &scaled, sizeof(bits));
+    return (gpr)(int32_t)bits;
 }

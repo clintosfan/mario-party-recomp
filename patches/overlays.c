@@ -34,4 +34,8 @@ RECOMP_PATCH void OvlLoad(s32 overlayIndex) {
     widescreen_overlay(overlayIndex);
     // @recomp Whether Cast Aways is the one loaded (cast_aways.c).
     cast_aways_overlay(overlayIndex);
+    // @recomp Whether its camera's near plane is moved closer (near_plane.c).
+    near_plane_overlay(overlayIndex);
+    // @recomp Whether its sea is drawn with true bilinear (sea_filter.c).
+    sea_filter_overlay(overlayIndex);
 }

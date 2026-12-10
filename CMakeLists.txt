@@ -67,6 +67,14 @@ else()
             string(REPLACE "/Zi" "/Z7" CMAKE_${flags} "${CMAKE_${flags}}")
         endforeach()
     endif()
+    # A Windows release publishes its .pdb beside the zip (tools/release.sh), so it names no folder of the machine that
+    # built it, which would name its account: paths in the debug info (and __FILE__) are the checkout's own, as is the
+    # build folder, no object keeps its compile line (every include folder), objects the link names by a relative path
+    # stay relative, and the exe names its .pdb with no folder.
+    if (CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+        add_compile_options("/clang:-ffile-prefix-map=${CMAKE_SOURCE_DIR}/=" /clang:-gno-codeview-command-line)
+        add_link_options(/PDBSOURCEPATH:. /PDBALTPATH:%_PDB%)
+    endif()
 endif()
 
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -118,10 +126,20 @@ set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
 # at a choice in Mushroom Village's houses, one 24-pixel rect, slid to its place a game frame at a time, 30 steps a
 # second, while the room turned to it at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A texrect that samples a texture is drawn at its quarter-pixel corners, its texture from its top, not on the whole
+# pixels they round to (RT64_SUBPIXEL_TEXRECTS): the minigame roulette's banner, which the game bobs on a sine in
+# whole-pixel steps, is drawn a quarter pixel at a time (patches/roulette_banner.c), where it jumped 5 pixels at a
+# time in a window 1200 lines high (issue 345). Off by default, on here and on the page alike.
+set(RT64_SUBPIXEL_TEXRECTS ON)
 # A decal passes within the RDP's depth tolerance of the surface under it (RT64_RDP_DECAL_TOLERANCE), 2 to 4 times its
 # depth's slope where RT64 passes 1: Coin Block Blitz puts its ? blocks' square shadows a little above the ground, 1.1
 # to 4 times its slope, and RT64 drew none of them but half of one.
 set(RT64_RDP_DECAL_TOLERANCE ON)
+# The game draws a 320x240 framebuffer in its heap as it starts, and later decodes other pictures into that memory.
+# Without render to RAM, RT64 kept that framebuffer and drew a texture loaded from its RAM from its old picture: after
+# about 40 minutes of a board, the rules screen's minigame preview landed there and was drawn black, or only its top
+# rows. RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS drops a framebuffer once the CPU has changed a quarter of its bytes.
+set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
 # Piranha's Pursuit's rain is the line microcode's G_LINE3D, which RT64 leaves out unless RT64_DRAW_LINES is on: drawn
 # as the RSP draws a line, 1.5 pixels wide between its ends' places on the screen, in the frames between too.
 set(RT64_DRAW_LINES ON)
@@ -253,8 +271,11 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/aspect_ratio.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/board_options.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/texture_filter.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_background.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/crash_report.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/crash_trace.cpp
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
     ${CMAKE_SOURCE_DIR}/src/game/survey.cpp
     ${CMAKE_SOURCE_DIR}/src/game/instructions.cpp
