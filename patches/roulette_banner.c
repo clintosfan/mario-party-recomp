@@ -7,10 +7,10 @@
 // at uneven times and held still for up to 8 frames at the top: on the console's 240 lines a pixel, in a window of
 // 1200 lines a step of 5, which read as a jitter.
 //
-// This is the game's function with one thing more: it asks the engine to draw each sprite of both groups the part of
-// a pixel below its y further down, in quarter pixels (recomp_hud_sprite_lower), so the banner bobs a quarter pixel at
-// a time on its sine. RT64 draws a texture rectangle at its quarter-pixel edges as the game is built
-// (RT64_SUBPIXEL_TEXRECTS, CMakeLists.txt).
+// us.toml's hook calls this once func_8004720C has placed both groups, with the banner's object: it asks the engine to
+// draw each sprite of both groups the part of a pixel below its y further down, in quarter pixels
+// (recomp_hud_sprite_lower), so the banner bobs a quarter pixel at a time on its sine. RT64 draws a texture rectangle
+// at its quarter-pixel edges as the game is built (RT64_SUBPIXEL_TEXRECTS, CMakeLists.txt).
 
 void recomp_hud_sprite_lower(void* sprite, s32 quarters);
 
@@ -37,21 +37,10 @@ static void roulette_banner_lower(s16 index, s32 quarters) {
     }
 }
 
-RECOMP_PATCH void func_8004720C(omObjData* arg0) {
-    s32 quarters;
+void roulette_banner_bob(omObjData* banner) {
+    // The banner's y is between 69 and 79, so trunc is the whole pixel above it.
+    s32 quarters = (s32) ((banner->trans.y - (f32) (s32) banner->trans.y) * 4.0f + 0.5f);
 
-    arg0->trans.y = 74.0f - (sinf((f32) ((f64) arg0->rot.y * (M_PI / 180))) * 5.0f);
-    arg0->rot.y += 8.0f;
-
-    if (arg0->rot.y >= 360.0f) {
-        arg0->rot.y -= 360.0f;
-    }
-
-    func_80066DC4(D_800D64A4[D_800D64F8], 0, (arg0->trans.x + arg0->rot.x), arg0->trans.y);
-    func_80066DC4(D_800D6502, 0, (s32) arg0->trans.x + 0x54, (s32) arg0->trans.y - 0x23);
-
-    // trans.y is between 69 and 79, so trunc is the whole pixel below it.
-    quarters = (s32) ((arg0->trans.y - (f32) (s32) arg0->trans.y) * 4.0f + 0.5f);
     roulette_banner_lower((D_800D64F8 < 0) ? -1 : D_800D64A4[D_800D64F8], quarters);
     roulette_banner_lower(D_800D6502, quarters);
 }
