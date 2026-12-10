@@ -126,6 +126,11 @@ set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
 # at a choice in Mushroom Village's houses, one 24-pixel rect, slid to its place a game frame at a time, 30 steps a
 # second, while the room turned to it at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A texrect that samples a texture is drawn at its quarter-pixel corners, its texture from its top, not on the whole
+# pixels they round to (RT64_SUBPIXEL_TEXRECTS): the minigame roulette's banner, which the game bobs on a sine in
+# whole-pixel steps, is drawn a quarter pixel at a time (patches/roulette_banner.c), where it jumped 5 pixels at a
+# time in a window 1200 lines high (issue 345). Off by default, on here and on the page alike.
+set(RT64_SUBPIXEL_TEXRECTS ON)
 # A decal passes within the RDP's depth tolerance of the surface under it (RT64_RDP_DECAL_TOLERANCE), 2 to 4 times its
 # depth's slope where RT64 passes 1: Coin Block Blitz puts its ? blocks' square shadows a little above the ground, 1.1
 # to 4 times its slope, and RT64 drew none of them but half of one.
